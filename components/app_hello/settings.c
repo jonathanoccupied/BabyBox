@@ -78,17 +78,45 @@ bool settings_contact(settings_t *s,int x,int y,bool pressed)
 bool settings_wake(settings_t *s,unsigned now)
 {
     s->activity=now;
+    s->discharging=false;
+    s->check_delay=0;
     if (!s->asleep) return false;
     s->asleep=!prefs_display(true);
     return true;
 }
 
-void settings_idle(settings_t *s,unsigned now,bool busy)
+// Unsigned subtraction also works when the 32-bit millisecond clock wraps.
+static void idle_power(settings_t *s,unsigned now)
 {
-    if (busy) {
+    enum { POWER_CHECK_MS=30000, POWER_OFF_MS=10*60*1000 };
+    if (now-s->checked<s->check_delay) return;
+    s->checked=now;
+    s->check_delay=POWER_CHECK_MS;
+    if (!prefs_discharging()) {
+        s->discharging=false;
+        return;
+    }
+    if (!s->discharging) {
+        s->discharging=true;
+        s->discharge_since=now;
+    }
+    unsigned age=now-s->discharge_since;
+    if (age>=POWER_OFF_MS) prefs_shutdown();
+    else if (POWER_OFF_MS-age<POWER_CHECK_MS) s->check_delay=POWER_OFF_MS-age;
+}
+
+void settings_idle(settings_t *s,unsigned now,bool busy,bool keep_power)
+{
+    if (busy || !s->value.timeout) {
         settings_wake(s,now);
-    } else if (!s->asleep && s->value.timeout>0 && now-s->activity>=s->value.timeout*1000u) {
+        return;
+    }
+    if (!s->asleep && now-s->activity>=s->value.timeout*1000u) {
         s->asleep=prefs_display(false);
         s->activity=now;
     }
+    if (keep_power) {
+        s->discharging=false;
+        s->check_delay=0;
+    } else if (s->asleep) idle_power(s,now);
 }

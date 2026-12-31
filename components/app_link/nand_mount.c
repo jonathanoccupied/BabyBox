@@ -1,6 +1,7 @@
 #include "nand_mount.h"
 
 #include <errno.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -45,6 +46,23 @@ typedef struct {
 } nand_state_t;
 
 static nand_state_t state;
+
+// LittleFS already serializes regular callbacks. The extra gate covers
+// independent player/thumbnail reads racing an out-of-band shutdown flush.
+static atomic_flag page_busy = ATOMIC_FLAG_INIT;
+
+void nand_shutdown_release(void)
+{
+    atomic_flag_clear(&page_busy);
+}
+
+bool nand_shutdown_hold(void)
+{
+    if (atomic_flag_test_and_set(&page_busy)) return false;
+    if (!state.writable || spi_nand_flash_sync(state.flash) == ESP_OK) return true;
+    nand_shutdown_release();
+    return false;
+}
 
 static page_cache_t *create_cache(void)
 {
@@ -104,7 +122,9 @@ static esp_err_t page_read(esp_blockdev_handle_t dev, uint8_t *dst, size_t capac
     }
     // Use the BSP's logical translation, including the driver's own ECC
     // maintenance. Never address, trim or erase a physical NAND block.
+    if (atomic_flag_test_and_set(&page_busy)) return ESP_ERR_INVALID_STATE;
     esp_err_t result = spi_nand_flash_read_page(ctx->flash, dst, page);
+    atomic_flag_clear(&page_busy);
     if (result == ESP_OK && cache) {
         memcpy(cache->data[slot], dst, LOGICAL_PAGE);
         cache->tags[slot] = (cache_tag_t){ .page = page, .touched = ++cache->tick };
@@ -127,7 +147,10 @@ static esp_err_t page_write(esp_blockdev_handle_t dev, const uint8_t *src, uint6
     const uint32_t page = (uint32_t)(addr / LOGICAL_PAGE);
     // A failed program can leave the backing page in an uncertain state.
     invalidate_page(ctx->cache, page);
-    return spi_nand_flash_write_page(ctx->flash, src, page);
+    if (atomic_flag_test_and_set(&page_busy)) return ESP_ERR_INVALID_STATE;
+    esp_err_t result = spi_nand_flash_write_page(ctx->flash, src, page);
+    atomic_flag_clear(&page_busy);
+    return result;
 }
 
 static esp_err_t logical_erase(esp_blockdev_handle_t dev, uint64_t addr, size_t len)
@@ -145,7 +168,11 @@ static esp_err_t page_sync(esp_blockdev_handle_t dev)
 {
     if (!dev || !dev->ctx) return ESP_ERR_INVALID_ARG;
     const nand_state_t *ctx = dev->ctx;
-    return can_write(dev) ? spi_nand_flash_sync(ctx->flash) : ESP_OK;
+    if (!can_write(dev)) return ESP_OK;
+    if (atomic_flag_test_and_set(&page_busy)) return ESP_ERR_INVALID_STATE;
+    esp_err_t result = spi_nand_flash_sync(ctx->flash);
+    atomic_flag_clear(&page_busy);
+    return result;
 }
 
 static const esp_blockdev_ops_t page_ops = {

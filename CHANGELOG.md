@@ -2,10 +2,12 @@
 
 ## Unreleased · 尚未发布
 
+- New device builds default to a 1-minute screen timeout and keep saved preferences. On battery, 10 more idle minutes with the screen off trigger shutdown. Music, recordings and pending storage operations are protected.
 - The repository home page is available in nine languages, with English as the default. The device and Studio interfaces remain in Simplified Chinese.
 - Run a local Studio demo without Docker on macOS or Linux with `python3 babybox.py --local`. This demo runs on one computer without device pairing.
 - Studio Lite for Cloudflare lets you browse the course and organize media. Practice marks and imported files stay in browser storage. Pairing and device sync require the full self-hosted Studio.
 
+- 新版设备固件默认 1 分钟自动息屏，保留原有设置。电池供电时，息屏后再闲置约 10 分钟会自动关机。播放、录音和待保存的数据均有保护。
 - 仓库首页提供九种语言，默认英文。设备和 Studio 界面仍为简体中文。
 - 在 macOS 或 Linux 上运行 `python3 babybox.py --local` 可免 Docker 体验 Studio。本机演示不支持设备配对。
 - 适用于 Cloudflare 的 Studio Lite 轻量版可浏览课程、整理素材。练习标记和导入的文件保存在本机浏览器中。设备配对和同步需使用自托管完整版 Studio。

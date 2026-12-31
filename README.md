@@ -88,6 +88,8 @@ python3 babybox.py --lan LAN_IP --offline-voice --firmware-header
 | Run an experiment | Tap the flask or swipe right to explore balls, water, balance, light and engineering. Every level works by touch. Some also respond to tilt. Progress stays on the box. |
 | Adjust the device | The orange AI button opens volume, brightness, screen timeout and Wi-Fi settings. |
 
+**Power saving in source builds.** Press the orange AI button to set the screen timeout. The default is 1 minute. One tap wakes the display. On battery, the box shuts down after about 10 more idle minutes. Music keeps playing with the screen off.
+
 ### What parents can do in Studio
 
 - **Curate a library.** Drop in several files, play a preview, edit titles and aliases and check the square photo crop. Studio prepares the files for the box. Save a short video clip without replacing the original.

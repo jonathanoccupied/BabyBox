@@ -149,6 +149,7 @@ esp_err_t spi_nand_flash_get_page_count(spi_nand_flash_device_t *h, uint32_t *co
 esp_err_t spi_nand_flash_read_page(spi_nand_flash_device_t *h, uint8_t *dst, uint32_t page)
 {
     assert(h == &flash && dst && page < PAGES);
+    if (ready) assert(!nand_shutdown_hold()); // In-progress read cannot race a flush.
     reads++;
     if (image) {
         assert(page < IMAGE_PAGES);
@@ -379,6 +380,19 @@ static void test_success(void)
     test_blockdev();
     if (is("ctz") || is("no_psram") || is("low_psram")) test_ctz();
     if (is("ctz")) test_coherence();
+    int count = syncs;
+    fail_io = true;
+    assert(!nand_shutdown_hold() && syncs == count + 1);
+    fail_io = false;
+    assert(nand_shutdown_hold() && syncs == count + 2);
+    assert(!nand_shutdown_hold());
+    assert(current->ops->read(current, buffer, PAGE, 0, PAGE) != ESP_OK);
+    assert(current->ops->write(current, buffer, DISK - PAGE, PAGE) != ESP_OK);
+    assert(current->ops->sync(current) != ESP_OK);
+    nand_shutdown_release();
+    assert(current->ops->read(current, buffer, PAGE, 0, PAGE) == ESP_OK);
+    assert(nand_shutdown_hold());
+    nand_shutdown_release();
 }
 
 int main(int argc, char **argv)
@@ -388,6 +402,8 @@ int main(int argc, char **argv)
     size_t total = 1, free_bytes = 2;
     assert(!nand_mount_existing(NULL, &free_bytes) && !nand_mount_existing(&total, NULL));
     assert(!initializations);
+    assert(nand_shutdown_hold() && !syncs);
+    nand_shutdown_release();
     if (is("ideas") || is("update") || is("larger_capacity") || is("bad_newer_crc") ||
         is("ctz") || is("no_psram") || is("low_psram")) {
         test_success();

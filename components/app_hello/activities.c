@@ -115,7 +115,12 @@ bool activity_tick(struct app_hello *c,unsigned now)
     bool busy=c->gesture.down || s->target || c->page.active || c->state.saving ||
               c->state.mic==RECORDING || c->state.mic==COMMAND || c->state.prompt ||
               (!s->visible && page==MOVIE && !c->state.paused && !c->state.photo);
-    settings_idle(s,now,busy);
+    // Audio keeps its original screen even when the bear or a photo is visible.
+    bool playing=(c->state.screen==SONG || c->state.screen==MESSAGES ||
+                  (c->state.screen==MOVIE && !c->state.photo)) &&
+                 !c->state.paused && !c->state.ended;
+    settings_idle(s,now,busy,playing || c->unsaved_awards ||
+                  port_thinking() || port_preparing_reply());
     bool active=experiment && !s->asleep;
     int tilt=prefs_tilt(active);
     motion_sample_t axes=prefs_motion(active && g->page==LAB_BALANCE && g->level>=13 && g->level<=21);

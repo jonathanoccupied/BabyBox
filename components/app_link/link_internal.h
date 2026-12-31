@@ -42,6 +42,8 @@ void recording_sync_step(bool disk);
 enum { LEARN_RETRY=0, LEARN_SAVED=200, LEARN_INVALID=400, LEARN_CONFLICT=409 };
 int link_upload_learning(const char *body, size_t bytes);
 void learning_sync_step(bool disk);
+// Render task only, under exclusive shutdown ownership.
+bool learning_shutdown_ready(bool disk);
 // Media worker only. Temporarily disable modem sleep for a live /play/ request.
 void link_wifi_stream(bool active);
 int link_setup(void *dst, size_t capacity);

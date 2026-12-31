@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "media_sync.h"
+#include "sync_guard.h"
 #include "media_store.h"
 #include "media_persist.h"
 #include "app_link.h"
@@ -755,15 +756,17 @@ static bool start_cache(void)
 static void sync_task(void *arg)
 {
     (void)arg;
-    while (link_playing()) vTaskDelay(pdMS_TO_TICKS(OFFLINE_MS));
+    while (link_playing() || !sync_worker_begin()) vTaskDelay(pdMS_TO_TICKS(OFFLINE_MS));
     bool fresh=start_cache();
     for (;;) {
         bool available=can_sync();
         if (!fresh && available) fill_cache(refresh(NULL));
+        sync_worker_end(cache.disk);
         fresh=false;
         unsigned period = available ? PERIOD_MS : OFFLINE_MS;
         for (unsigned elapsed = 0; elapsed < period; elapsed += OFFLINE_MS) {
             vTaskDelay(pdMS_TO_TICKS(OFFLINE_MS));
+            if (!sync_worker_begin()) continue;
             if (!link_playing()) {
                 audio_card_sync(cache.disk);
                 recording_sync_step(cache.disk);
@@ -771,7 +774,9 @@ static void sync_task(void *arg)
             }
             if (!link_playing() && atomic_load(&cache.dirty) && cache.directory)
                 fill_cache(cache.directory);
+            sync_worker_end(cache.disk);
         }
+        while (!sync_worker_begin()) vTaskDelay(pdMS_TO_TICKS(OFFLINE_MS));
     }
 }
 

@@ -57,6 +57,8 @@ Para conversar con el osito, vincula el dispositivo con Studio y configura el re
 
 «记住我最喜欢蓝色» significa «Recuerda que mi color favorito es el azul». Solo si se lo pides expresamente, Studio puede guardar, cambiar u olvidar una preferencia por categoría y dispositivo (color, animal, comida, música y afición). Las preferencias se comparten entre quienes usan la misma caja. Evita incluir datos que identifiquen a un menor.
 
+**Ahorro de energía al compilar desde el código fuente.** Ajusta con el botón naranja AI cuánto tarda en apagarse la pantalla. El valor predeterminado es 1 minuto. Toca la pantalla para encenderla. Con batería, el dispositivo se apaga tras unos 10 minutos más de inactividad. La música sigue sonando con la pantalla apagada.
+
 ## Gestiona el contenido con BabyBox Studio
 
 - **Biblioteca.** Sube varios archivos a la vez y Studio los convierte para el dispositivo. Busca por título o alias, compara la foto original con el recorte cuadrado centrado o guarda un fragmento de vídeo sin modificar el original. Puedes activar o suspender el acceso a cada elemento. El cambio se aplica cuando se complete la siguiente sincronización.

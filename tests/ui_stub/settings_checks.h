@@ -20,6 +20,10 @@ bool prefs_online(void) { return connected; }
 bool prefs_network(void) { reboots++; return confirm_ok; }
 bool prefs_key(void) { bool key=ai; ai=false; return key; }
 bool prefs_display(bool on) { screen_on=on; return true; }
+static unsigned power_checks,power_requests;
+static bool battery;
+bool prefs_discharging(void) { ++power_checks; return battery; }
+void prefs_shutdown(void) { ++power_requests; }
 int prefs_tilt(bool active) { return active ? lean : 0; }
 motion_sample_t prefs_motion(bool compass_active)
 {
@@ -28,6 +32,64 @@ motion_sample_t prefs_motion(bool compass_active)
 }
 unsigned prefs_seed(void) { return 0; }
 static void orange(void) { ai=true; tick(40); }
+static void test_idle_power(void)
+{
+    stored=(preferences_t){80,65,30};
+    app_hello_handle_t ui=NULL;
+    assert(app_hello_create(&now,&ui)==ESP_GSP_OK);
+    tick(1); done();
+    battery=true;
+    tap(1,1);
+    tick(29999); assert(screen_on);
+    tick(1); assert(!screen_on);
+    tick(599999); assert(!power_requests);
+    tick(1); assert(power_requests==1);
+    tick(20); assert(power_requests==1);
+    tap(38,240); assert(screen_on && ui->state.screen==HOUSE);
+    battery=false;
+    tick(31000); tick(600000); assert(!screen_on && power_requests==1);
+    battery=true;
+    tick(30000); tick(300000);
+    battery=false; tick(30000);
+    battery=true; tick(30000); tick(310000);
+    assert(power_requests==1);
+    tap(38,240); assert(screen_on);
+    ui->settings.value.timeout=0;
+    tick(1200000); assert(screen_on && power_requests==1);
+    ui->settings.value.timeout=30;
+    for (unsigned i=0;i<3;i++) {
+        ui->state=(toy_t){.screen=i ? MESSAGES : SONG,.background=!i,
+                         .clip=i==2 ? 0x60000000u : 0};
+        tick(31000); tick(610000);
+        assert(!screen_on && power_requests==1);
+        ui->state.paused=true;
+        tick(1); tick(599999); assert(power_requests==1);
+        tap(38,240); assert(screen_on);
+    }
+    ui->state=(toy_t){.screen=MOVIE};
+    tick(620000); assert(screen_on);
+    ui->state=(toy_t){.screen=REC,.saving=true};
+    ui->entered=now;
+    ui->settings.activity=now-29000;
+    tick(5000); assert(screen_on && ui->state.saving);
+    ui->state=(toy_t){.screen=HOUSE};
+    thinking=true;
+    tick(31000); tick(610000); assert(!screen_on && power_requests==1);
+    thinking=false;
+    tap(38,240); assert(screen_on);
+    // A past rejected answer is a UI error, not a pending storage write.
+    ui->lesson.unsaved=true;
+    now=UINT_MAX-32000;
+    tap(1,1); tick(31000); tick(600000);
+    assert(!screen_on);
+    assert(power_requests==2);
+    assert(power_checks<24);
+    tap(38,240);
+    assert(app_hello_destroy(&ui)==ESP_GSP_OK);
+    battery=false;
+    live=stored=(preferences_t){80,65,180};
+    volume_calls=0;
+}
 static void test_settings(void)
 {
     app_hello_handle_t ui=NULL;

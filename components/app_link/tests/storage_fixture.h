@@ -5,7 +5,7 @@ static bool mounted, saved, broken, has_data, opened, interrupt_write, ok_to_sav
 static size_t got, cursor, fetches;
 static unsigned char bytes_on_disk[3209];
 
-bool media_store_start(void) { return mounted; }
+bool media_store_start(void) { assert(!app_link_begin_shutdown()); return mounted; }
 size_t media_store_budget(void)
 {
     static unsigned checked;
@@ -40,6 +40,7 @@ bool media_store_begin(const char *asset,size_t size)
 }
 bool media_store_write(const void *data,size_t size)
 {
+    assert(!app_link_begin_shutdown());
     assert(got+size<=sizeof bytes_on_disk);
     memcpy(bytes_on_disk+got,data,size);
     got+=size;

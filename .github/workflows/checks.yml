@@ -59,3 +59,5 @@ jobs:
         with:
           persist-credentials: false
       - run: sh tests/run.sh
+      - run: sh tests/run_board_settings.sh
+      - run: sh components/app_link/tests/run_learning.sh

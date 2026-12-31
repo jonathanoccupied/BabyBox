@@ -11,6 +11,11 @@ extern "C" {
 
 // Call once after nvs_flash_init(). Starts Wi-Fi, with optional studio sync.
 void app_link_start(void);
+// Render task only, after stopping user activity. Try to exclude background
+// storage and flush a mounted volume. Retry later on false. On success call
+// cancel exactly once if the board stays powered.
+bool app_link_begin_shutdown(void);
+void app_link_cancel_shutdown(void);
 // Invalidate short-term chat and speech replay when leaving a conversation.
 void app_link_end_dialogue(void);
 // Nonblocking snapshots. Intermediate speech never executes a command.

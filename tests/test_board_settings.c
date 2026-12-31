@@ -99,6 +99,7 @@ static int bsp_imu_get_gyro(float *x,float *y,float *z)
     return sensor_error;
 }
 
+#include "test_power_driver.h"
 #include "board_settings.c"
 
 static void check_imu(void)
@@ -174,7 +175,7 @@ static void check_motion(void)
 int main(void)
 {
     preferences_t p=prefs_load();
-    assert(p.volume==80 && p.brightness==65 && p.timeout==180 && !commits);
+    assert(p.volume==80 && p.brightness==65 && p.timeout==60 && !commits);
     assert(key && !prefs_key());
     key(NULL,NULL);
     assert(prefs_key() && !prefs_key() && prefs_online());
@@ -200,11 +201,12 @@ int main(void)
     silent=false;
     stored=UINT32_MAX;
     p=prefs_load();
-    assert(p.volume==80 && p.brightness==65 && p.timeout==180);
+    assert(p.volume==80 && p.brightness==65 && p.timeout==60);
     assert(prefs_network());
     boot_error=1;
     assert(!prefs_network());
     check_imu();
     check_motion();
+    check_power();
     puts("AI button, restored NVS preferences, screen, recovery and IMU adapter PASS");
 }

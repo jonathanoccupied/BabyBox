@@ -22,7 +22,11 @@ Tap a thumbnail to open a full-screen video or photo. Tap the image to reveal th
 
 A press of the orange AI button posts one atomic flag. Only the GSP task consumes it. Settings borrow the movie canvas and suspend wake detection. On exit the microphone route is renewed. Experiments and reading retain their current screen. The controller lets any recording finish and save before opening settings. A video returns to home, while eligible background music can continue. Wi-Fi confirmation enters the retained system setup UI. This app only reads the station address state.
 
-An idle timeout blanks the AMOLED by setting output brightness to zero. Touch, the AI button and the system stay available. A wake touch is consumed until release. NVS key `xt_prefs/prefs_v1` stores validated speaker level (1–85), brightness (20–100) and timeout (0, 30, 60 or 180 seconds). A slider previews changes while dragging and commits on release.
+Open settings with the orange AI button. Tap **自动息屏** to cycle through 30 seconds, 1 minute, 3 minutes and off. The default is 1 minute. Saved preferences take precedence. Choosing off disables both automatic blanking and automatic shutdown. The first touch wakes the AMOLED and restores the selected brightness. Lift your finger before tapping a control.
+
+An idle device shuts down after 10 minutes with the screen off and the battery discharging. Use the power button to start it again. Videos, recording, voice commands and prompts keep the screen awake. Music and message playback may continue with the screen off. Playback, charging, active Iris sessions and uncertain power readings reset the shutdown timer. Before requesting power-off, BabyBox checks for pending storage operations and flushes the mounted NAND. See [storage guards](../app_link/README.md#idle-power-off).
+
+The display stays initialized with brightness zero during screen-off. NVS key `xt_prefs/prefs_v1` stores speaker level (1–85), brightness (20–100) and timeout (0, 30, 60 or 180 seconds). A slider previews changes while dragging and commits on release.
 
 ## Physics lab
 

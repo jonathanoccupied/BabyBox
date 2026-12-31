@@ -79,4 +79,5 @@ void settings_draw(const settings_t *s,uint16_t *p,const caption_t *font)
     label(v,300,402,t==30 ? "30 秒" : t==60 ? "1 分钟" : t==180 ? "3 分钟" : "关闭",INK,WHITE);
     arrow(p,402);
     if (s->error) label(v,156,460,"设置未能保存",CORAL,CREAM);
+    else if (t) label(v,52,458,"电池供电时，息屏 10 分钟后关机",SLATE,CREAM);
 }

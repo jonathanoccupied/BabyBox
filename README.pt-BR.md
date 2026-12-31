@@ -47,6 +47,8 @@ Nas duas demonstrações, abra o [Studio](https://127.0.0.1:8845) no mesmo compu
 - **Usar comandos fixos.** Na tela inicial, toque no ursinho ou diga “小特小特” (*Xiǎotè Xiǎotè*). O dispositivo reconhece offline comandos como “听歌” (ouvir música), “看视频” (ver um vídeo) e “回家” (voltar ao início). Para reproduzir algo, é preciso ter mídia disponível.
 - **Ajustar o dispositivo.** Pressione o botão laranja para configurar volume, brilho, tempo até a tela apagar e Wi-Fi.
 
+**Economia de energia no firmware compilado a partir do código-fonte.** Use o botão laranja AI para ajustar o tempo até a tela apagar. O padrão é 1 minuto. Toque na tela para acendê-la. Com a bateria, o aparelho desliga após cerca de 10 minutos adicionais de inatividade. A música continua tocando com a tela apagada.
+
 ## O que a família gerencia no BabyBox Studio
 
 Execute o Studio em um computador ou NAS e acesse pelo navegador. Consulte a [lista de recursos](docs/FEATURES.md) e o [guia para famílias](docs/LEARN.md), em inglês.

@@ -333,6 +333,14 @@ static void send_next(outbox_t *box, bool disk)
     checkpoint(box, disk); // A lost checkpoint may replay the same ID.
 }
 
+bool learning_shutdown_ready(bool disk)
+{
+    if (atomic_load(&incoming.read) != atomic_load(&incoming.write)) return false;
+    if (disk) return !syncer.dirty;
+    // With no checkpoint, dirty stays set even after Studio accepted the last answer.
+    return !syncer.outbox || syncer.outbox->count <= syncer.rejected;
+}
+
 void learning_sync_step(bool disk)
 {
     if (link_playing() || (!syncer.outbox && !restore_outbox(disk))) return;

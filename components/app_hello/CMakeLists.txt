@@ -6,10 +6,11 @@ idf_component_register(SRCS "app_hello.c" "settings.c" "settings_draw.c" "board_
     PRIV_INCLUDE_DIRS "."
     REQUIRES esp-gsp
     PRIV_REQUIRES espressif__zlib esp-mosaico-bsp esp_mosaico_app_recovery nvs_flash esp_hw_support app_link app_media app_speech esp_partition esp_timer freertos heap log
-                  espressif__esp_new_jpeg)
+                  espressif__esp_new_jpeg esp_iris)
 # Keep the image inside the fixed application slot. Preserve the existing
 # optimization level for frame copies, speech, media, and the JPEG pipeline.
 set_source_files_properties(settings.c settings_draw.c activities.c board_settings.c
+    reading/game.c reading/layout.c scene.c gallery.c audio_rows.c music_resume.c
     lab/ball_world.c lab/water_world.c lab/force_world.c lab/light_world.c lab/engineer_world.c
     lab/levels.c lab/art.c lab/paint.c lab/physics.c lab/game.c lab/audio.c
     PROPERTIES COMPILE_OPTIONS "-Os")

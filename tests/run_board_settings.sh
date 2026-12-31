@@ -3,8 +3,8 @@ set -eu
 cd "$(dirname "$0")/.."
 d=components/app_hello
 out=build-tests/board-settings
-mkdir -p "$out/bsp"
-for name in bsp/esp_mosaico esp_log esp_random iris_ota_support nvs; do
+mkdir -p "$out/bsp" "$out/freertos"
+for name in bsp/esp_mosaico esp_log esp_random iris_ota_support nvs esp_iris freertos/FreeRTOS freertos/task; do
     printf '#pragma once\n' > "$out/$name.h"
 done
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \

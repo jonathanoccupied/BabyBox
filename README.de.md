@@ -47,6 +47,8 @@ python3 babybox.py --local
 - **Feste Sprachbefehle.** Tippt auf dem Startbildschirm auf den Bären oder sagt „小特小特“ (*Xiǎotè Xiǎotè*). Die Box erkennt offline zum Beispiel „听歌“ (Musik hören), „看视频“ (Video ansehen) und „回家“ (zurück zum Startbildschirm). Für die Wiedergabe muss ein passender Inhalt vorhanden sein.
 - **Einstellungen.** Die orangefarbene Taste öffnet die Einstellungen für Lautstärke, Helligkeit, Bildschirmabschaltung und WLAN.
 
+**Energiesparen bei selbst kompilierter Firmware.** Mit der orangefarbenen AI-Taste stellst du ein, wann das Display ausgeht. Die Voreinstellung ist 1 Minute. Tippe zum Aufwecken auf das Display. Im Akkubetrieb schaltet sich die Box nach etwa 10 weiteren Minuten ohne Aktivität aus. Musik läuft bei ausgeschaltetem Display weiter.
+
 ## Was Eltern in BabyBox Studio verwalten
 
 Studio läuft auf einem Rechner oder NAS im Heimnetz. Du bedienst es im Browser. Die [Funktionsübersicht](docs/FEATURES.md) und die [Ideen für Familien](docs/LEARN.md) sind auf Englisch verfügbar.

@@ -57,6 +57,8 @@ Pour dialoguer avec l’ourson, associez l’appareil à Studio et configurez la
 
 Essayez « 记住我最喜欢蓝色 » (« Retiens que ma couleur préférée est le bleu »). Sur demande explicite, Studio peut mémoriser, modifier ou oublier une préférence par catégorie et par appareil (couleur, animal, aliment, musique et loisir). Ces préférences sont partagées entre les utilisateurs du boîtier. N’y incluez aucune information permettant d’identifier un enfant.
 
+**Économie d’énergie avec le micrologiciel compilé depuis les sources.** Le bouton orange AI permet de régler la mise en veille de l’écran, fixée à 1 minute par défaut. Touchez l’écran pour le rallumer. Sur batterie, la boîte s’éteint après environ 10 minutes supplémentaires d’inactivité. La musique continue même quand l’écran est éteint.
+
 ## Gérer les contenus avec BabyBox Studio
 
 - **Médiathèque.** Importez plusieurs fichiers à la fois. Studio les convertit pour l’appareil. Recherchez un titre ou un alias, comparez l’original d’une photo à son recadrage carré centré ou enregistrez un extrait vidéo sans modifier l’original. Activez ou suspendez l’accès à chaque contenu. Le changement prend effet à la prochaine synchronisation réussie.

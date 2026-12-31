@@ -160,8 +160,10 @@ static void check_inputs(void)
 static void test_delivery(void)
 {
     // Before mount and before SNTP.
+    assert(learning_shutdown_ready(true));
     pair=0;
     assert(learning_result("鱼",true,true));
+    assert(!learning_shutdown_ready(true));
     tick(2);
     assert(!saves && !posts);
     pair=1;
@@ -173,7 +175,7 @@ static void test_delivery(void)
     assert(!saves && !posts);
     io_error=false;
     tick(4);
-    assert(saves && !posts);
+    assert(saves && !posts && learning_shutdown_ready(true));
     reboot();
     now=1780000000;
     assert(learning_result("小兔",false,true));
@@ -262,7 +264,7 @@ static void test_backpressure(void)
     online=false;
     write_error=true;
     for (unsigned i=0;i<20;i++) { assert(learning_result("鱼",false,false)); tick(1); }
-    assert(failed_saves<=2);
+    assert(failed_saves<=2 && !learning_shutdown_ready(true));
     write_error=false;
     tick(32);
     reboot();
@@ -283,11 +285,16 @@ static void test_backpressure(void)
     assert(!learning_result("鱼",true,false));
     reboot();
     count=posts;
-    online=true;
+    online=false;
     ack=true;
+    assert(learning_shutdown_ready(false));
     arrival();
+    assert(!learning_shutdown_ready(false));
     learning_sync_step(false);
-    assert(posts==count+1);
+    assert(!learning_shutdown_ready(false) && posts==count);
+    online=true;
+    learning_sync_step(false);
+    assert(posts==count+1 && syncer.dirty && learning_shutdown_ready(false));
     reboot();
 }
 
@@ -313,6 +320,7 @@ static void test_quarantine(void)
     reboot();
     tick(1);
     assert(syncer.outbox->count==2 && syncer.rejected==2 && posts==start+3);
+    assert(learning_shutdown_ready(false));
     assert(syncer.outbox->answers[0].rejection==400 && syncer.outbox->answers[1].rejection==409);
     rejection=400;
     for (unsigned i=0;i<20;i++) {

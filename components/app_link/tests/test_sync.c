@@ -112,6 +112,7 @@ int link_download(const char *path, void *dst, size_t capacity)
     assert(!pthread_mutex_trylock(&mutex));
     pthread_mutex_unlock(&mutex);
     if (!strcmp(path, "/sync")) {
+        assert(!app_link_begin_shutdown());
         calls++;
         if (boot && !strcmp(boot, "interrupted")) {
             streaming = true;
@@ -715,8 +716,54 @@ static void train(const char *snapshot, const char *route, const char *path, con
     printf("train.mp4: synchronized, verified all %zu bytes offline, then revoked and freed PASS\n", total);
 }
 
+static bool held, flush_error, results_pending;
+bool nand_shutdown_hold(void)
+{
+    assert(!held);
+    if (flush_error) return false;
+    held=true;
+    return true;
+}
+void nand_shutdown_release(void) { assert(held); held=false; }
+bool learning_shutdown_ready(bool disk) { assert(disk==mounted); return !results_pending; }
+
+static void shutdown_test(void)
+{
+    // A paired learner has RAM-only answers until a disk or network returns.
+    results_pending=true;
+    assert(!app_link_begin_shutdown() && !held);
+    results_pending=false;
+    // Before startup, power-off can take the gate and defer a racing mount.
+    assert(app_link_begin_shutdown() && held);
+    assert(!app_link_begin_shutdown());
+    mounted=true;
+    media_sync_start();
+    cycle("[]");
+    assert(!calls);
+    app_link_cancel_shutdown();
+    assert(!held);
+    cycle("[]");
+    assert(calls==1);
+    results_pending=true;
+    assert(!app_link_begin_shutdown() && !held);
+    ready=false; // No owner can persist this deck, so do not wait forever.
+    assert(app_link_begin_shutdown());
+    app_link_cancel_shutdown();
+    ready=true;
+    results_pending=false;
+    flush_error=true;
+    assert(!app_link_begin_shutdown() && !held);
+    flush_error=false;
+    assert(app_link_begin_shutdown() && held);
+    app_link_cancel_shutdown();
+    cycle("[]");
+    assert(calls==2);
+    puts("Shutdown gate, flush retry and sync resume PASS");
+}
+
 int main(int argc, char **argv)
 {
+    if (getenv("SHUTDOWN")) {shutdown_test();return 0;}
     if (getenv("DEMAND")) {demand_test();return 0;}
     boot=getenv("EARLY_BOOT");
     if (boot) {startup_test();return 0;}
@@ -743,6 +790,6 @@ int main(int argc, char **argv)
     puts("PSRAM directory, cache, pinning and recovery PASS");
 }
 
-void audio_card_sync(bool disk) { (void)disk; }
-void recording_sync_step(bool disk) { (void)disk; }
-void learning_sync_step(bool disk) { (void)disk; }
+void audio_card_sync(bool disk) { (void)disk; assert(!app_link_begin_shutdown()); }
+void recording_sync_step(bool disk) { (void)disk; assert(!app_link_begin_shutdown()); }
+void learning_sync_step(bool disk) { (void)disk; assert(!app_link_begin_shutdown()); }

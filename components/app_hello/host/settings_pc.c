@@ -8,7 +8,7 @@
 #include <limits.h>
 #include <string.h>
 
-static preferences_t saved={80,65,180};
+static preferences_t saved={80,65,60};
 static int lean;
 static unsigned sequence,pulse_sequence;
 static bool enabled;
@@ -23,6 +23,8 @@ bool prefs_apply(preferences_t p,bool save)
 bool prefs_online(void) { return true; }
 bool prefs_network(void) { return false; }
 bool prefs_display(bool on) { (void)on; return true; }
+bool prefs_discharging(void) { return false; }
+void prefs_shutdown(void) { /* A simulator never powers off its host. */ }
 unsigned prefs_seed(void) { return 0; }
 int prefs_tilt(bool active)
 {

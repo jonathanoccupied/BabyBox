@@ -5,6 +5,9 @@
 #include "bsp/esp_mosaico.h"
 #include "esp_log.h"
 #include "esp_random.h"
+#include "esp_iris.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
 #include "iris_ota_support.h"
 #include "nvs.h"
 #include <stdatomic.h>
@@ -72,7 +75,7 @@ preferences_t prefs_load(void)
         ESP_LOGE(TAG,"AI button unavailable");
     else ESP_LOGI(TAG,"AI button ready");
     nvs_handle_t ns;
-    saved=(preferences_t){80,65,180};
+    saved=(preferences_t){80,65,60};
     esp_err_t err=nvs_open(TAG,NVS_READONLY,&ns);
     if (err==ESP_OK) {
         uint32_t bits=0;
@@ -97,6 +100,67 @@ bool prefs_network(void)
 {
     // Only the retained system UI handles shared credentials.
     return iris_ota_support_enter_recovery()==ESP_OK;
+}
+
+// The gauge's first profile check can take time. Keep it off the render task.
+enum { GAUGE_COLD, GAUGE_STARTING, GAUGE_READY };
+static atomic_int gauge;
+
+static void start_gauge(void *arg)
+{
+    (void)arg;
+    atomic_store(&gauge,bsp_battery_init()==ESP_OK ? GAUGE_READY : GAUGE_COLD);
+    vTaskDelete(NULL);
+}
+
+static bool gauge_ready(void)
+{
+    int state=atomic_load(&gauge);
+    if (state==GAUGE_COLD) {
+        atomic_store(&gauge,GAUGE_STARTING);
+        if (xTaskCreate(start_gauge,"idle_gauge",4096,NULL,2,NULL)!=pdPASS)
+            atomic_store(&gauge,GAUGE_COLD);
+    }
+    return state==GAUGE_READY;
+}
+
+static bool system_idle(void)
+{
+    static esp_iris_status_t status; // Render task only. Keep the snapshot off its stack.
+    if (esp_iris_get_status(&status)!=ESP_OK || !status.started ||
+        status.lifecycle!=ESP_IRIS_LIFECYCLE_RUNNING || status.link_connected ||
+        status.session_ready || status.crash_recovery_pending || status.crash_loop_triggered)
+        return false;
+    esp_iris_ota_status_t ota={0};
+    esp_err_t err=esp_iris_ota_get_status(&ota);
+#if CONFIG_ESP_IRIS_OTA_DEFAULT_VIA_RECOVERY && !CONFIG_ESP_IRIS_OTA
+    // Only Vibe Mode has the OTA writer in the application-only configuration.
+    if (err==ESP_ERR_NOT_SUPPORTED) return true;
+#endif
+    return err==ESP_OK && !ota.active;
+}
+
+bool prefs_discharging(void)
+{
+    int16_t mv=0,ma=0;
+    float temperature=0;
+    // The BQ27220 reports positive charge current and can return zero on error.
+    return system_idle() && gauge_ready() &&
+           bsp_battery_read_basic(&mv,&ma,&temperature)==ESP_OK &&
+           mv>=2500 && mv<=4600 && ma<0;
+}
+
+void prefs_shutdown(void)
+{
+    if (!app_link_begin_shutdown()) return;
+    if (prefs_discharging() && !atomic_load(&pressed)) {
+        ESP_LOGI(TAG,"Idle battery shutdown");
+        if (bsp_power_set_shutdown(true)==ESP_OK) vTaskDelay(pdMS_TO_TICKS(500));
+        // If external power kept us alive, release the open-drain latch.
+        if (bsp_power_set_shutdown(false)!=ESP_OK) ESP_LOGE(TAG,"Shutdown release failed");
+        else ESP_LOGW(TAG,"Power still present, shutdown deferred");
+    }
+    app_link_cancel_shutdown();
 }
 
 static struct {

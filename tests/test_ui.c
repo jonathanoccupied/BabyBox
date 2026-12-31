@@ -716,7 +716,7 @@ static void test_single_buffer(void)
 }
 int main(void)
 {
-    test_adventures(); test_settings();
+    test_adventures(); test_settings(); test_idle_power();
     test_laboratory();
     app_hello_handle_t bad=NULL;
     assert(app_hello_create(NULL,&bad)==ESP_GSP_ERR_INVALID_ARG);

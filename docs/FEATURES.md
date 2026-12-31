@@ -63,6 +63,12 @@ Tap the **flask** or swipe right from home. Try touch controls in every level or
 
 Press the **orange AI button** for volume, brightness, screen timeout and the system Wi-Fi setup. Start a conversation from the bear. [Try a family activity](LEARN.md).
 
+### Saving battery power in source builds
+
+Tap **自动息屏** to cycle through 30 seconds, 1 minute, 3 minutes and off. A fresh installation uses 1 minute. An upgrade keeps your saved choice. The first touch wakes the display without opening an app. Tap again to select something.
+
+With the battery discharging, the box powers off after about 10 more idle minutes with the display dark. Press the power button to start it again. Music can play with the screen dark. Playback, voice commands, recording and charging prevent automatic shutdown. Pending writes delay shutdown until the data is safe. Choosing **关闭** disables both timers.
+
 ## In BabyBox Studio
 
 ![Studio showing example media and the controls parents use to preview and publish them](assets/studio.png)
