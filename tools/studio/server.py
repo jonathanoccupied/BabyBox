@@ -242,26 +242,31 @@ class Handler(BaseHTTPRequestHandler):
         final = self.headers.get_all("X-Toy-Final", [])
         if final and final != ["1"]:
             return self.reply(400)
-        # Only the complete utterance can wait for a slower offline decoder.
-        # The upload still has the same short deadline as a caption preview.
+        # Each incoming block renews only the idle timer. Upload and decoding
+        # share one absolute deadline, even for a slow trickle of valid PCM.
         started = monotonic()
-        deadline = started + voice.PARTIAL_SECONDS
+        deadline = started + (voice.FINAL_SECONDS if final else voice.PARTIAL_SECONDS)
+        idle_until = started + voice.PARTIAL_SECONDS
         samples = bytearray()
         while len(samples) < self.size:
-            remaining = deadline - monotonic()
+            cutoff = min(deadline, idle_until)
+            remaining = cutoff - monotonic()
             if remaining <= 0:
                 return self.reply(408)
             self.connection.settimeout(remaining)
-            block = self.rfile.read1(self.size - len(samples))
+            try:
+                block = self.rfile.read1(self.size - len(samples))
+            except TimeoutError:
+                return self.reply(408)
+            received = monotonic()
+            if received >= cutoff:
+                return self.reply(408)
             if not block:
                 return self.reply(400)
             samples.extend(block)
-        if monotonic() >= deadline:
-            return self.reply(408)
+            idle_until = received + voice.PARTIAL_SECONDS
         if not self.authorized():
             return self.reply(403)
-        if final and asr_provider(self.app.private) == "vosk":
-            deadline = started + voice.LOCAL_FINAL_SECONDS
         text = self.app.captions.transcribe(bytes(samples), deadline)
         if not self.authorized():
             return self.reply(403)

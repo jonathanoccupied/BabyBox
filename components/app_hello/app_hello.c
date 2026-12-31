@@ -12,6 +12,7 @@ enum {
     TAP_SLOP=18, SWIPE_PX=60, TAP_MS=115, POSTER_COLOR=0x955f,
     WAKE_HOLD_MS=450, POSE_MS=40, RETRY_MS=TICK_MS, POSE_GRACE_MS=100,
     VOICE_MID=25, VOICE_STRONG=55, VOICE_PEAK=80,
+    COMMAND_MS=19500, PROCESSING_MS=36000, // capture + bounded network turn + delivery
     FIRST_TRANSITION=24, BETWEEN=8, LEG=BETWEEN+1, LOOP=3*LEG
 };
 
@@ -706,7 +707,9 @@ static void tick(esp_gsp_handle_t ui, void *ctx)
     if (s.mic==RECORDING && age>=20500) dispatch(c,AUTO_STOP,s.token);
     // A quiet capture reports TIMEOUT explicitly. The watchdog means a
     // missing result, not silence or an ambiguous catalog match.
-    else if (s.mic==COMMAND && age>=19500) dispatch(c,SERVICE_ERROR,0);
+    else if (s.mic==COMMAND && age>=COMMAND_MS &&
+             (age>=PROCESSING_MS || (!port_thinking() && !port_preparing_reply())))
+        dispatch(c,SERVICE_ERROR,0);
     else if ((s.saving && age>6000) || (s.prompt && age>12500)) dispatch(c,FAILED,s.token);
     else if (s.ended && !toy_audio(s) && s.mic!=COMMAND && age>12000) dispatch(c,HOME,0);
     now=port_now();

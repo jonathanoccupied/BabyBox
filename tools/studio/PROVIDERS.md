@@ -30,7 +30,7 @@ BABYBOX_AI_BASE_URL=http://ollama:11434/v1
 BABYBOX_ASR=vosk
 ```
 
-The default address targets Studio's own `127.0.0.1:11434`. On Docker Desktop use `http://host.docker.internal:11434/v1` to reach a host model. Install the recognition model below, choose local speech synthesis and pair firmware with Studio chat support. Keep the model port private. Warm up the model before testing the eight-second conversation budget.
+The default address targets Studio's own `127.0.0.1:11434`. On Docker Desktop use `http://host.docker.internal:11434/v1` to reach a host model. Install the recognition model below, choose local speech synthesis and pair firmware with Studio chat support. Keep the model port private. Warm up the model before testing the 12-second model deadline.
 
 ## Combine cloud chat with local recognition
 

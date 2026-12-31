@@ -51,7 +51,7 @@ Pour les deux démos sur ordinateur, ouvrez [Studio](https://127.0.0.1:8845) sur
 
 ### Parler à l’ourson en mandarin
 
-À l’accueil, touchez l’ourson ou dites « 小特小特 » (*Xiǎotè Xiǎotè*). En mode autonome, l’appareil reconnaît des commandes prédéfinies comme « 我要留言 » (« Je veux laisser un message »).
+Sur l’écran d’accueil, touchez l’ourson Xiaote. Avec le micrologiciel compilé depuis `main`, vous pouvez aussi dire « 小特小特 » (*Xiǎotè Xiǎotè*) ou « 你好小特 » (*Nǐ hǎo Xiǎotè*). Le réveil vocal fonctionne uniquement sur l’écran d’accueil. Attendez que Xiaote vous salue avant de donner une consigne. En mode autonome, l’appareil reconnaît des commandes prédéfinies comme « 我要留言 » (« Je veux laisser un message »).
 
 Pour dialoguer avec l’ourson, associez l’appareil à Studio et configurez la reconnaissance vocale, un modèle de langage capable d’appeler des outils et la synthèse vocale. Dites « 打开相册 » (« Ouvre l’album photo »), demandez à écouter un morceau de la médiathèque, réglez le volume ou posez une question. Si vous enchaînez dans les 90 secondes, Studio peut s’appuyer sur les 3 derniers échanges de la même session.
 

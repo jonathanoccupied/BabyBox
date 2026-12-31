@@ -1,4 +1,4 @@
-"""Regenerate the offline Xiaote 24 bitmap atlas. Requires Pillow and LVGL sources."""
+"""Regenerate the offline BabyBox 24 bitmap atlas. Requires Pillow and LVGL sources."""
 from hashlib import sha256
 from pathlib import Path
 import struct

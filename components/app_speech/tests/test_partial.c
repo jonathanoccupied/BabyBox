@@ -67,12 +67,12 @@ static void partial_cancel_test(void)
         if (reason == DURING_READ) mode_during_read = APP_SPEECH_RECORDING;
         if (reason == MIC_ERROR) read_error = 1;
         if (reason == NETWORK_LOSS) online = false;
-        if (reason == WAKE) wake_status = WAKENET_DETECTED;
+        if (reason == WAKE) wake_match = true;
         capture_step(captured);
         assert(endings == before + 1 && end_route == route && notified == sent);
         online = true;
         read_error = 0;
-        wake_status = WAKENET_NO_DETECT;
+        wake_match = false;
         app_speech_set_mode(APP_SPEECH_PASSIVE);
         input_frames(40, 16000);
         assert(previews == start + 1 && notified == sent);
@@ -83,7 +83,7 @@ static void partial_cancel_test(void)
 static void partial_tests(void)
 {
     online = true;
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     detection = ESP_MN_STATE_DETECTING;
     partial_timing_test();
     partial_cancel_test();

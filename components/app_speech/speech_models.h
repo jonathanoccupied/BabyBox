@@ -12,6 +12,6 @@ enum {
 typedef struct speech_models speech_models_t;
 
 speech_models_t *speech_models_open(void);
-void speech_models_reset(speech_models_t *models, int mode);
+void speech_models_reset(speech_models_t *models);
 size_t speech_models_samples(const speech_models_t *models, int mode);
 int speech_models_detect(speech_models_t *models, int mode, int16_t *input);

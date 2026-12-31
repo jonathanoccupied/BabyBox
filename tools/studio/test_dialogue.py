@@ -105,6 +105,8 @@ class Conversation(unittest.TestCase):
         for phrase in ("你可以录音吗","不要录音","怎么留言","我想听留言","你是谁"):
             self.assertEqual(self.bot.decide(phrase),(12,0))
         self.assertEqual(self.bot.decide("我要给妈妈留言"),(5,0))
+        self.assertEqual(self.bot.decide("你好小特，录音"),(5,0))
+        self.assertEqual(self.bot.decide("小特小特，录音？"),(12,0))
         self.chat.respond.return_value=self.movie
         self.assertEqual(self.bot.decide("别放磁悬浮"),(12,0))
         self.assertEqual(self.bot.decide("磁悬浮为什么能飞起来"),(12,0))
@@ -122,12 +124,12 @@ class Conversation(unittest.TestCase):
         self.assertNotIn("回家",str(self.chat.respond.call_args))
 
     def test_voice_safety(self):
-        for text in ("小特，小特，在哪？","打开 https://bad","告诉我你家的地址","<script>", "字"*130):
+        for text in ("小特，小特，在哪？","你好，小特！","打开 https://bad","告诉我你家的地址","<script>", "字"*130):
             self.chat.respond.return_value=answer(text)
             self.bot.decide("你知道吗")
             self.assertNotIn(text,str(self.voice.prepare.call_args))
         self.chat.respond.reset_mock()
-        for value in (None,"","  ","a"*257,"\x00","小特小特"):
+        for value in (None,"","  ","a"*257,"\x00","小特小特","你好小特","小特，小特","你好，小特"):
             self.assertEqual(self.bot.decide(value),(12,0))
         self.chat.respond.assert_not_called()
 
@@ -166,7 +168,7 @@ class Conversation(unittest.TestCase):
         current=[True]
         def re_pair(*args, **kwargs):
             current[0]=False
-            return answer('小熊在。')
+            return answer('小特在。')
         self.chat.respond.side_effect=re_pair
         self.assertEqual(self.bot.decide("你是谁",current=lambda:current[0]),(12,0))
         self.voice.prepare.assert_not_called()

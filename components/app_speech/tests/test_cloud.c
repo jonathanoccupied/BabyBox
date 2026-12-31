@@ -150,7 +150,7 @@ static void agent_action_tests(void)
     }
     // A valid answer near the budget may still start, later commands cannot.
     unsigned route = speak_command();
-    captured->cloud->waited = 13500 * (SPEECH_RATE / 1000);
+    captured->cloud->waited = 30000 * (SPEECH_RATE / 1000);
     cloud_answer = 27;
     cloud_clip = 37;
     run_recognition(captured->cloud);
@@ -170,7 +170,7 @@ static void privacy_tests(void)
     unsigned before = calls;
     int events = event_count, recordings = pcm_count;
     online = true;
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     app_speech_set_mode(APP_SPEECH_PASSIVE);
     input_frames(180, 16000);
     app_speech_set_mode(APP_SPEECH_MUTED);
@@ -220,37 +220,37 @@ static void global_wake_tests(void)
     unsigned submissions = notified;
     online = true;
     for (size_t i=0; i<sizeof(modes)/sizeof(modes[0]); ++i) {
-        wake_status = WAKENET_NO_DETECT;
+        wake_match = false;
         app_speech_set_mode(APP_SPEECH_PASSIVE);
         input_frames(36, 0);
         int recordings = pcm_count;
         int offline = command_calls;
         unsigned route = app_speech_set_mode(modes[i]);
-        wake_status = WAKENET_DETECTED;
+        wake_match = true;
         input_frames(8, 15000); // One wake, even if the same detection repeats.
         assert(event_count == ++events && last_event == APP_SPEECH_WAKE);
         assert(event_route == route && !event_clip && notified == submissions);
         assert((pcm_count > recordings) == (modes[i] == APP_SPEECH_RECORDING));
         assert(command_calls == offline);
     }
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     input_frames(36, 0);
     speak_command();
-    wake_status = WAKENET_DETECTED;
-    input_frames(2, 0);
+    wake_match = true;
+    input_frames(2, 245);
     assert(event_count == ++events && last_event == APP_SPEECH_WAKE);
     assert(!app_speech_thinking());
     unsigned before = calls;
     run_recognition(captured->cloud);
     input_frames(3, 0);
     assert(calls == before && event_count == events);
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     input_frames(36, 0);
     mode_during_read = APP_SPEECH_RECORDING;
-    wake_status = WAKENET_DETECTED;
+    wake_match = true;
     capture_step(captured);
     assert(event_count == events); // A wake cannot cancel a newer route.
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
 }
 
 static void wake_gate_tests(void)
@@ -261,7 +261,7 @@ static void wake_gate_tests(void)
     input_frames(31, 0);
     assert(captured->wake_used);
     app_speech_allow_wake(false);
-    wake_status = WAKENET_DETECTED;
+    wake_match = true;
     int detections = wake_calls;
     unsigned sequence = speaker.sequence;
     int16_t output[400] = {30000};
@@ -284,7 +284,7 @@ static void wake_gate_tests(void)
 
     app_speech_allow_wake(true);
     app_speech_set_mode(APP_SPEECH_PASSIVE);
-    input_frames(3, 9000); // Flush three 30 ms hardware buffers on re-entry.
+    input_frames(3, 9000); // Discard at least 90 ms of queued audio on re-entry.
     assert(event_count == events);
     app_speech_allow_wake(true); // An unchanged permission must not restart the guard.
     toggle_during_read = true;
@@ -297,7 +297,7 @@ static void wake_gate_tests(void)
     app_speech_allow_wake(true);
     input_frames(4, 3000);
     assert(event_count == ++events && last_event == APP_SPEECH_WAKE);
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
 }
 
 static unsigned queued_route;
@@ -306,10 +306,10 @@ static void wake_and_ask_again(void)
 {
     int events = event_count;
     unsigned submissions = notified;
-    wake_status = WAKENET_DETECTED;
-    input_frames(2, 0);
+    wake_match = true;
+    input_frames(2, 245);
     assert(event_count == events + 1 && last_event == APP_SPEECH_WAKE);
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     app_speech_set_mode(APP_SPEECH_MUTED);
     input_frames(36, 11000); // Prompt audio, not part of the new question.
     queued_route = app_speech_set_mode(APP_SPEECH_COMMAND);
@@ -385,11 +385,11 @@ static void worker_timeout_test(void)
     unsigned before = calls;
     int events = event_count;
     unsigned route = speak_command();
-    input_frames(393, 0);
-    // A complete ASR + agent + synthesis request can exceed the old 9.6 s limit.
+    input_frames(900, 0);
+    // A progressing ASR + agent + synthesis request can approach 30 s.
     assert(event_count == events);
     assert(app_speech_thinking());
-    input_frames(42, 0);
+    input_frames(60, 0);
     assert(event_count == events + 1 && event_route == route && !event_clip);
     assert(!app_speech_thinking());
     assert(last_event == APP_SPEECH_MUSIC);
@@ -451,7 +451,7 @@ static void record_fallback_tests(void)
 
     // Timeout, followed by another online command while the old worker is occupied.
     speak_command();
-    input_frames(440, 0);
+    input_frames(960, 0);
     assert(event_count == ++events && last_event == APP_SPEECH_SERVICE_ERROR);
     app_speech_set_mode(APP_SPEECH_COMMAND);
     capture_step(captured);
@@ -546,7 +546,7 @@ static void heard_question_tests(void)
     capture_step(captured);
     assert(event_count == ++events && last_event == APP_SPEECH_SERVICE_ERROR && event_route == route);
     route = speak_command();
-    input_frames(440, 0);
+    input_frames(960, 0);
     assert(event_count == ++events && last_event == APP_SPEECH_SERVICE_ERROR && event_route == route);
     run_recognition(captured->cloud);
     capture_step(captured);

@@ -11,6 +11,9 @@
 #define ANSWER "{\"choices\":[{\"finish_reason\":\"stop\",\"message\":{\"role\":\"assistant\",\"content\":\"磁力托着车。\"}}]}"
 #define VIDEO "{\"choices\":[{\"finish_reason\":\"tool_calls\",\"message\":{\"role\":\"assistant\",\"tool_calls\":[{\"type\":\"function\",\"function\":{\"name\":\"play_media\",\"arguments\":\"{\\\"kind\\\":\\\"video\\\",\\\"query\\\":\\\"磁悬浮\\\"}\"}}]}}]}"
 static bool paired, ask_agent;
+static int64_t now=10000000;
+static int64_t asr_lag, model_lag, voice_lag, model_until, voice_until;
+static bool cancel_model;
 static char subtitle[769];
 void caption_set(const char *s) { snprintf(subtitle,sizeof subtitle,"%s",s); }
 void caption_progress(const char *s,size_t bytes,size_t total,bool complete)
@@ -27,6 +30,7 @@ asr_result_t agent_transcribe_result(const int16_t *pcm,size_t count,int64_t end
     (void)pcm;(void)count;(void)end;
     assert(active());
     if (nas_status==ASR_TEXT) snprintf(dst,cap,"%s",ask_agent ? "喜欢什么颜色" : "音量");
+    now+=asr_lag;
     if (cancel_asr) app_link_end_dialogue();
     return nas_status;
 }
@@ -36,6 +40,9 @@ int agent_turn(const char *s,unsigned session,int64_t deadline,bool (*active)(vo
 {
     (void)session;
     assert(active() && deadline>0 && !strcmp(s,subtitle));
+    model_until=deadline;
+    now+=model_lag;
+    if (cancel_model) app_link_end_dialogue();
     if (!strcmp(s,"音量")) { *clip=40;return 27; }
     snprintf(answer,cap,"蓝色。");return 0;
 }
@@ -50,7 +57,6 @@ static void reply_started(void)
     assert(preparing==synthesis);
     ++preparing;
 }
-static int64_t now=10000000;
 static bool online=true,fail_tts,cancel;
 static unsigned char storage[512];
 static size_t saved;
@@ -103,7 +109,21 @@ static enum { SHORT, NORMAL, CUT, REROUTE, HOME, STARVE, CLOSE_EARLY, EXPIRE, SI
 static unsigned early_id;
 static int notices;
 
-void vTaskDelay(unsigned ticks) { assert(ticks==1); now+=10000; }
+static bool gap;
+static volc_output_t *delayed_audio;
+static int64_t deliver_at;
+void vTaskDelay(unsigned ticks)
+{
+    assert(ticks==1);
+    now+=10000;
+    if (delayed_audio && now>=deliver_at) {
+        volc_output_t *out=delayed_audio;
+        delayed_audio=NULL;
+        memset(out->pcm+4800,2,800);
+        out->bytes=5600;
+        assert(out->progress(out->context));
+    }
+}
 static bool ready(unsigned clip)
 {
     assert(clip>=0x60000000 && clip<=0x7ffffffe && !early_id);
@@ -120,6 +140,12 @@ static bool ready(unsigned clip)
     if (mode==HOME) {
         app_link_end_dialogue();
         assert(!network_active());
+    }
+    if (gap) {
+        assert(delayed_audio);
+        assert(reply_read(block,sizeof block)==800 && block[0]==2);
+        assert(!delayed_audio && now==deliver_at);
+        reply_close();
     }
     if (mode==CLOSE_EARLY) reply_close();
     if (mode==STARVE) {
@@ -162,6 +188,16 @@ bool link_speak(const char *text,int64_t end,bool (*active)(void),volc_output_t 
 {
     assert(paired && !strcmp(text,"蓝色。") && end>now && active());
     ++synthesis;
+    voice_until=end;
+    now+=voice_lag;
+    if (gap) {
+        out->pcm=malloc(5600);
+        memset(out->pcm,1,4800);
+        out->bytes=4800;
+        deliver_at=now+700000;
+        delayed_audio=out;
+        return out->progress(out->context);
+    }
     out->pcm=malloc(8);
     memset(out->pcm,1,8);
     out->bytes=8;
@@ -189,6 +225,40 @@ int media_select(int kind,const char *query,unsigned *clip)
     if (!strcmp(query,"小火车") || !strcmp(query,"火箭")) { *clip=0; return 20; }
     pending=true;
     assert(kind==2 && !strcmp(query,"磁悬浮")); *clip=21;return kind;
+}
+static void slow_turn_tests(void)
+{
+    int16_t pcm[50]={0};
+    unsigned clip=0;
+    int64_t start=now;
+    asr_lag=7800000;
+    model_lag=11800000;
+    voice_lag=8600000;
+    assert(app_link_recognize(pcm,50,&clip)==4 && clip);
+    assert(model_until==start+asr_lag+13500000 && voice_until==start+30000000);
+    assert(reply_open(clip));
+    unsigned char data[8];
+    assert(reply_read(data,sizeof data)==8 && data[0]==1);
+    reply_close();
+
+    // Never resume an expired turn, even on a valid last chunk.
+    voice_lag=10400000;
+    assert(app_link_recognize(pcm,50,&clip)==29 && !clip);
+    int previous=synthesis;
+    model_lag=13500000;
+    assert(app_link_recognize(pcm,50,&clip)==29 && !clip && synthesis==previous);
+    cancel_model=true;
+    model_lag=1200000;
+    assert(app_link_recognize(pcm,50,&clip)==12 && !clip && synthesis==previous);
+    cancel_model=false;
+    asr_lag=model_lag=voice_lag=0;
+    app_link_on_reply_ready(ready);
+    app_link_on_turn_active(check_route);
+    gap=true;
+    assert(app_link_recognize(pcm,50,&clip)==4 && clip==early_id && notices==1);
+    gap=false;
+    early_id=0;
+    notices=0;
 }
 static void streaming_tests(void)
 {
@@ -320,6 +390,7 @@ int main(void)
     assert(reply_open(clip) && reply_read(data,8)==8 && !strcmp(subtitle,"蓝色。"));
     reply_close();app_link_end_dialogue();assert(!subtitle[0]);
     assert(direct_calls==calls);
+    slow_turn_tests();
     memcpy(storage,"ark",4);paired=false;
     streaming_tests();
     puts("device independence, speech playback, memory, cancellation PASS");

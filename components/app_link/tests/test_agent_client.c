@@ -114,7 +114,7 @@ int main(void)
     assert(agent_transcribe_result(pcm,2,123000000,valid,text,sizeof text)==ASR_TEXT);
     assert(asr_deadline==123000000);
     assert(agent_transcribe_result(pcm,2,133500000,valid,text,sizeof text)==ASR_TEXT);
-    assert(asr_deadline==126000000);
+    assert(asr_deadline==129000000);
     assert(agent_transcribe_result(pcm,2,121000000,valid,NULL,sizeof text)==ASR_FAILED);
     assert(agent_transcribe_result(pcm,2,121000000,valid,text,0)==ASR_FAILED);
     assert(agent_transcribe_result(NULL,2,121000000,valid,text,sizeof text)==ASR_FAILED);

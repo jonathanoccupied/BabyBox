@@ -1,4 +1,4 @@
-"""Offline tests for the Xiaote speaker and the device's LA01 cue order."""
+"""Offline tests for the BabyBox speaker and the device's LA01 cue order."""
 import tempfile
 from pathlib import Path
 from struct import unpack_from

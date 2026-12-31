@@ -4,11 +4,13 @@
 
 [Application guide](../../README.md) · [Pairing and networking](../app_link/README.md) · [Chat and recognition](../../tools/studio/PROVIDERS.md) · [Playback and recordings](../app_media/README.md)
 
-`app_speech` has exclusive access to the onboard ES8311 microphone. ESP-SR 2.6.2's WakeNet9 listens locally for 小特小特 (Xiǎotè Xiǎotè) only on the home screen. Chinese MultiNet7 recognizes a fixed command vocabulary in command mode. Include `build/srmodels/srmodels.bin` in the `model` partition of system updates. It contains `wn9_xiaotexiaote_tts2`, `mn7_cn` and the vocabulary. The component depends on the ESP-Mosaico BSP and ESP-IDF partition, memory and task APIs.
+`app_speech` has exclusive access to the onboard ES8311 microphone. Both Mandarin wake phrases work only on the home screen. ESP-SR 2.6.2 uses the dedicated WakeNet9 model `wn9_xiaotexiaote_tts2` for **小特小特** (*Xiǎotè Xiǎotè*). Mandarin MultiNet7 (`mn7_cn`) recognizes **你好小特** (*Nǐ hǎo Xiǎotè*) and can also detect the repeated name. The device processes wake audio and phonetic sequences locally without saving or uploading them. Other fixed commands require command mode.
+
+Alongside vocabulary matches, the device checks for a complete phonetic sequence that stays stable for 160 ms. A single 小特 is insufficient. Leaving the home screen clears the candidate. Include `build/srmodels/srmodels.bin` in the `model` partition of system updates. It contains both models and the vocabulary. The component depends on the ESP-Mosaico BSP and ESP-IDF partition, memory and task APIs.
 
 ## Local and Studio modes
 
-The standard build needs no cloud keys. With no Studio configuration, the device handles the wake phrase and fixed commands locally. After pairing, `STUDIO_AGENT=1` in `studio.h` enables Studio conversations. The device uses only the paired `/partial`, `/agent` and `/speak` endpoints for recognition, decisions and speech synthesis. If Studio is unavailable, the device never switches to a direct cloud connection. See the [Studio configuration guide](../../tools/studio/PROVIDERS.md) for local recognition and model selection. Legacy `setup.h` remains available for existing devices. New devices need no such configuration.
+The standard build needs no cloud keys. With no Studio configuration, the device handles both wake phrases and fixed commands locally. After pairing, `STUDIO_AGENT=1` in `studio.h` enables Studio conversations. The device uses only the paired `/partial`, `/agent` and `/speak` endpoints for recognition, decisions and speech synthesis. If Studio is unavailable, the device never switches to a direct cloud connection. See the [Studio configuration guide](../../tools/studio/PROVIDERS.md) for local recognition and model selection. Legacy `setup.h` remains available for existing devices. New devices need no such configuration.
 
 ## Startup and callbacks
 
@@ -50,11 +52,11 @@ Callbacks on the microphone task must return quickly. A recording pointer is val
 
 ## Interruption and echo control
 
-Wake permission is independent of microphone routing and enabled by default. On every screen change, the UI first calls `app_speech_allow_wake(on_home)` to allow wake detection only on the home screen. Disabling it stops WakeNet, reference audio buffering and echo filtering. Voice commands, recording, speaker level monitoring and the current reply download continue.
+Wake permission is independent of microphone routing and enabled by default. On every screen change, the UI first calls `app_speech_allow_wake(on_home)` to allow wake detection only on the home screen. Disabling it stops wake detection, reference audio buffering and echo filtering. Voice commands, recording, speaker level monitoring and the current reply download continue.
 
-Returning home discards incomplete input frames and feeds WakeNet silence for about 90 ms to exclude residual audio from the capture queue. Duplicate wakes are ignored for about 500 ms after each detection. If permission changes during a read or detection, the old event is discarded.
+Returning home discards incomplete input frames and skips about 90 ms of microphone input to exclude residual audio from the capture queue. Duplicate wakes are ignored for about 500 ms after each detection. If permission changes during a read or detection, the old event is discarded.
 
-The device keeps 192 ms of speaker reference audio locally to estimate delay and gain between speaker and microphone. It subtracts strongly correlated speaker output only from WakeNet's private input, preserving the child's voice. Reference audio never leaves the device. This method addresses linear echo. Speaker distortion and room reverberation may still cause false wakes. Avoid saying the full wake phrase in prompts.
+The device keeps 192 ms of speaker reference audio locally to estimate delay and gain between speaker and microphone. It subtracts strongly correlated speaker output only from the wake detector's private input, preserving the child's voice. Reference audio never leaves the device. This method addresses linear echo. Speaker distortion and room reverberation may still cause false wakes. Avoid saying the full wake phrase in prompts.
 
 ## Command recognition
 
@@ -76,7 +78,7 @@ The callback runs on the microphone task. Copy immediately to an available buffe
 
 ### Worker and fallback behavior
 
-`connected` must be fast and thread-safe because both capture and recognition tasks call it. A single worker with a 16 KiB stack calls `recognize(samples, count, &clip)`. Read the 16 kHz mono PCM only during the callback and never keep its pointer. Network processing has a 13.5-second budget. The worker sends a usable result as soon as it is ready.
+`connected` must be fast and thread-safe because both capture and recognition tasks call it. A single worker with a 16 KiB stack calls `recognize(samples, count, &clip)`. Read the 16 kHz mono PCM only during the callback and never keep its pointer. Network processing adapts to progress and stops after at most 30 seconds. The worker sends a usable result as soon as it is ready.
 
 | Result | Meaning |
 | --- | --- |
@@ -87,13 +89,13 @@ The callback runs on the microphone task. Copy immediately to an available buffe
 
 Local recognition may supply a fallback if the worker fails to initialize, the connection drops, the callback returns 0 or a command is invalid. If the turn began online, a fallback cannot start a recording. Explicitly offline turns can still start a voice message by command. After speech is detected, a timeout, callback result 12 or lack of a usable fallback reports 29. An entirely quiet turn ends as no input without a network request.
 
-The capture task and recognition worker each have a 160,000-byte PSRAM buffer. A new wake can start capture while the previous network request is still running. After capture, only one command for the current route stays queued. The tasks swap buffers when the worker becomes available. Queuing and network processing together have a limit of about 13.8 seconds. Cancellation, timeout or disconnection clears any unsent command. Requests already sent cannot be recalled. The worker clears the audio when it returns and discards stale results.
+The capture task and recognition worker each have a 160,000-byte PSRAM buffer. A new wake can start capture while the previous network request is still running. After capture, only one command for the current route stays queued. The tasks swap buffers when the worker becomes available. An undispatched command expires after 13.8 seconds. Once dispatched, the total wait including queue time is limited to 30.3 seconds. Cancellation, timeout or disconnection clears any unsent command. Requests already sent cannot be recalled. The worker clears the audio when it returns and discards stale results.
 
 ### Streaming replies and UI state
 
 Studio returns up to 20 seconds of mono 16 kHz S16LE speech. After buffering 150 ms of PCM, the synthesis thread calls `app_speech_reply_ready(clip)` to notify the capture task early. Each turn can send at most one playback event. Short replies start playing on a valid end marker.
 
-Check `app_speech_turn_active()` periodically during transfer. Stop receiving the previous reply when a new command begins. Requests already sent cannot be recalled. While waiting for headers or response data, each idle read waits at most 220 ms before checking the route and deadline again. DNS, TLS, writes and other low-level network operations can still take longer. Playback reads only complete samples marked available and waits up to about 360 ms when it runs out. Failed partial replies cannot be replayed. Interruption and cancellation never free buffers another task is reading.
+Check `app_speech_turn_active()` periodically during transfer. Stop receiving the previous reply when a new command begins. Requests already sent cannot be recalled. While waiting for headers or response data, each idle read waits at most 220 ms before checking the route and deadline again. DNS, TLS, writes and other low-level network operations can still take longer. Playback reads only complete samples marked available and waits up to about 1.2 seconds when it runs out. Failed partial replies cannot be replayed. Interruption and cancellation never free buffers another task is reading.
 
 The `toy_voice` log reports capture, trailing silence and queue time. The `xiaote_voice` log reports HTTP stages, time from the start of recognition to the first playable segment (`first_pcm_ms`) and buffered audio duration (`buffered_ms`), all in milliseconds. The speaker may start later than the first playable segment. Logs omit question text and audio.
 
@@ -101,6 +103,6 @@ The UI passes the route from its latest `app_speech_set_mode` call to `app_speec
 
 ## Verification
 
-After building the firmware, run `sh components/app_speech/tests/run.sh` and `sh tests/run.sh` from the project directory. The macOS host tests check ESP-SR headers, the Mandarin pinyin vocabulary and the packaged 小特 wake phrase. They simulate microphone input, task changes, inference and network responses.
+After building the firmware, run `sh components/app_speech/tests/run.sh` and `sh tests/run.sh` from the project directory. The macOS host tests check ESP-SR headers, the Mandarin pinyin vocabulary, both wake phrases and the packaged models. They simulate microphone input, task changes, inference and network responses.
 
 Coverage includes wake detection during prompts, playback and saves, interruption across routes, recording isolation, synthesized echo, simultaneous speech, three kinds of remote media, network timeouts and fallback errors. The tests also check waking again during a pending request, audio isolation and the timing of the thinking animation. Children's pronunciation, speaker echo, ambient noise and live network services still need hardware testing.

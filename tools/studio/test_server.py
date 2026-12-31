@@ -267,7 +267,43 @@ class Endpoints(unittest.TestCase):
             client.endheaders(b"ab")
             self.assertEqual(client.getresponse().status, 400)
 
-    def test_only_final_local_speech_can_take_longer_than_a_preview(self):
+    def test_final_upload_extends_on_progress_but_stops_at_absolute_limit(self):
+        from email.message import Message
+        from unittest.mock import Mock
+
+        for final, arrivals, status in (
+            (True, [2, 4, 6], 200),
+            (False, [2, 4, 6], 408),
+            (True, [2, 4, 6, 8.1], 408),
+            (True, [2, 4.5], 408),
+        ):
+            with self.subTest(final=final, arrivals=arrivals):
+                req = Mock()
+                req.headers = Message()
+                req.headers["Content-Type"] = "application/octet-stream"
+                req.headers["X-Toy-Key"] = self.key
+                req.size = 2 * len(arrivals)
+                req.headers["Content-Length"] = str(req.size)
+                if final:
+                    req.headers["X-Toy-Final"] = "1"
+                now = [0.]
+                times = iter(arrivals)
+
+                def chunk(size):
+                    now[0] = next(times)
+                    return b"ab"
+
+                req.rfile.read1.side_effect = chunk
+                req.app.captions.transcribe.return_value = "天空"
+                with patch("server.monotonic", side_effect=lambda: now[0]):
+                    server.Handler.partial(req)
+                self.assertEqual(req.reply.call_args.args[0], status)
+                if status == 200:
+                    req.app.captions.transcribe.assert_called_once_with(b"ab" * len(arrivals), 8.)
+                else:
+                    req.app.captions.transcribe.assert_not_called()
+
+    def test_only_final_speech_can_take_longer_than_a_preview(self):
         self.http.is_toy = True
         headers = {**self.toy, "Content-Type":"application/octet-stream"}
         final = {**headers, "X-Toy-Final":"1"}
@@ -282,11 +318,11 @@ class Endpoints(unittest.TestCase):
             self.assertEqual(decode.call_args.args[1], 102.4)
             out = self.call("POST", "/partial", final, b"ab")
             self.assertEqual(json.loads(out), {"text":"天空"})
-            self.assertEqual(decode.call_args.args[1], 105.5)
+            self.assertEqual(decode.call_args.args[1], 108.)
             self.call("POST", "/partial", {**headers, "X-Toy-Final":"no"}, b"ab", 400)
             env["BABYBOX_ASR"] = "doubao"
-            self.call("POST", "/partial", final, b"ab", 503)
-            self.assertEqual(decode.call_args.args[1], 102.4)
+            self.call("POST", "/partial", final, b"ab")
+            self.assertEqual(decode.call_args.args[1], 108.)
 
     @patch("server.voice.recognize", return_value="字幕")
     def test_partial_request_boundaries(self, recognize):

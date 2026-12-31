@@ -22,7 +22,9 @@
 enum { NO_ACTION=12, LISTEN=4, HOME=10, RECORD=5, PAUSE=6, RESUME=7, REPEAT=11, MISS=20, CLARIFY=21,
        CHOICE_US=30000000,
        PREFILL_BYTES=4800, // 150 ms of mono 16-bit PCM at 16 kHz
-       STALL_US=360000, MAX_SAMPLES=80000, REPLY_MIN=0x60000000, REPLY_MAX=0x7ffffffe, TURN_US=13500000, EMPTY_ASR=28, UNAVAILABLE=29 };
+       STALL_US=360000, PAIRED_STALL_US=1200000, MAX_SAMPLES=80000,
+       REPLY_MIN=0x60000000, REPLY_MAX=0x7ffffffe,
+       STAGE_US=13500000, MAX_TURN_US=30000000, EMPTY_ASR=28, UNAVAILABLE=29 };
 
 typedef struct { char ark[128],speech[128]; } keys_t;
 enum audio_state { FILLING, COMPLETE, BROKEN };
@@ -34,7 +36,7 @@ typedef struct {
     atomic_uint refs;
     atomic_int state;
     char caption[257];
-    bool audible;
+    bool audible, paired;
     bool published; // Recognition worker only.
 } audio_t;
 typedef struct {
@@ -128,7 +130,7 @@ bool reply_open(unsigned clip)
 int reply_read(void *dst,size_t count)
 {
     if (!playing || !dst || count<2) return -1;
-    int64_t until=esp_timer_get_time()+STALL_US;
+    int64_t until=esp_timer_get_time()+(playing->paired ? PAIRED_STALL_US : STALL_US);
     for (;;) {
         int state=atomic_load(&playing->state);
         if (state==BROKEN || playing->session!=atomic_load(&session)) return -1;
@@ -259,11 +261,15 @@ static int say(turn_t *t,unsigned *clip)
     a->id=last_id;
     strcpy(a->caption,t->result.answer);
     a->session=t->session;
+    a->paired=link_agent_enabled();
+    // A validated answer unlocks synthesis. The transport applies a shorter
+    // first-byte and progress timeout inside this absolute wall-clock cap.
+    if (a->paired) t->deadline=last_turn+MAX_TURN_US;
     a->deadline=t->deadline;
     a->expires=esp_timer_get_time()+60000000;
     a->output=(volc_output_t){.progress=append_pcm,.context=a};
     if (reply_started) reply_started();
-    bool ok=link_agent_enabled()
+    bool ok=a->paired
             ? link_speak(t->result.answer,t->deadline,still_listening,&a->output)
             : volc_tts_stream(t->deadline,t->keys.speech,t->result.answer,&a->output);
     int expected=FILLING;
@@ -351,6 +357,10 @@ static int decide(turn_t *t,unsigned *clip)
         return say(t,clip);
     }
     if (paired) {
+        // Recognition completed. Give the model its own window, including
+        // transport, without allowing a slow request to restart the turn.
+        int64_t until=esp_timer_get_time()+STAGE_US;
+        t->deadline=until<last_turn+MAX_TURN_US ? until : last_turn+MAX_TURN_US;
         int action=agent_turn(t->heard,t->session,t->deadline,still_listening,clip,
                               t->result.answer,sizeof t->result.answer);
         if (!active(t)) return NO_ACTION;
@@ -385,15 +395,16 @@ int app_link_recognize(const int16_t *pcm,size_t count,unsigned *clip)
     t->pcm=pcm;
     t->count=count;
     t->session=atomic_load(&session);
-    t->deadline=esp_timer_get_time()+TURN_US;
-    if (t->session!=last_session || esp_timer_get_time()-last_turn>=90000000) {
+    int64_t started=esp_timer_get_time();
+    t->deadline=started+STAGE_US;
+    if (t->session!=last_session || started-last_turn>=90000000) {
         clear_choices();
         toy_memory_end_turns();
         talk_reset();
         last_session=t->session;
         drop(atomic_exchange(&pending,NULL));
     }
-    last_turn=esp_timer_get_time();
+    last_turn=started;
     // Public firmware ignores previously stored cloud credentials, even after an upgrade.
     bool ready=active(t) && link_agent_enabled();
 #if !defined(XT_STUDIO) && (!defined(ESP_PLATFORM) || defined(XT_SETUP))

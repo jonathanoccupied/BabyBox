@@ -116,7 +116,10 @@ ALIASES = {
 }
 WORDS = {word: key for key, values in ALIASES.items() for word in values}
 MATCH_ALIAS = re.compile("|".join(sorted(WORDS, key=len, reverse=True)))
-LEAD = re.compile(r"^(?:你好小特|小特|我想要|我想|我还要|我要|想要|帮我|给我|请|再来|来一段|来个|放一个|看一个|再看|我|想|要看|看|听|播放|放|一个|那个|这个|一下|有关|关于)+")
+# Strip the assistant address only at the start. Keep standalone titles
+# and names that follow the request, e.g. “我想看小熊”.
+ADDRESS = re.compile(r"^(?:你好小特|小特小特|小特(?=我|请|帮我|给我|看|听|播放|放|来|再|暂停|继续|录音|留言))")
+LEAD = re.compile(r"^(?:我想要|我想|我还要|我要|想要|帮我|给我|请|再来|来一段|来个|放一个|看一个|再看|我|想|要看|看|听|播放|放|一个|那个|这个|一下|有关|关于)+")
 TAIL = re.compile(r"(?:动画片|动画|的视频|视频|的故事|那个|这个|一遍|一下|好吗|好不好|可以吗|呀|吧|呢|吗|啦|啊|哇|了|的)+$")
 
 
@@ -448,7 +451,7 @@ class Catalog:
         """Return ranked metadata for the AI search_videos tool. Empty requests use popularity."""
         if type(limit) is not int or not 1 <= limit <= 30:
             raise ValueError("最多可返回 30 个结果")
-        term = TAIL.sub("", LEAD.sub("", normalized(clean(query, 256))))
+        term = TAIL.sub("", LEAD.sub("", ADDRESS.sub("", normalized(clean(query, 256)))))
         with closing(self.connect()) as db:
             if not term:
                 rows = db.execute(f"""SELECT {FIELDS} FROM visible LEFT JOIN details ON id=video

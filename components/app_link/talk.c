@@ -108,15 +108,26 @@ static void compact(char *out,const char *s,size_t size)
     out[n]=0;
 }
 
+static const char *without_address(const char *words)
+{
+    const char *const names[]={"你好小特","小特小特","小特",NULL};
+    for (int i=0;names[i];i++) {
+        size_t n=strlen(names[i]);
+        if (!strncmp(words,names[i],n)) return words+n;
+    }
+    return words;
+}
+
 bool talk_end(const char *spoken)
 {
     if (!spoken || strchr(spoken,'?') || strstr(spoken,"？")) return false;
     char words[100];
     compact(words,spoken,sizeof words);
-    const char *const stop[]={"再见","小特再见","拜拜","小特拜拜","不聊了","别说了","先不聊了","结束对话",
+    const char *const stop[]={"再见","拜拜","不聊了","别说了","先不聊了","结束对话",
         "回家","回首页","回到首页","返回首页","回主页","回到主页","返回主页","回主界面",
-        "请回首页","请返回首页","返回","结束聊天","退出聊天","晚安","小特晚安","不用了","没事了","不想聊了","聊完了",NULL};
-    for (int i=0;stop[i];i++) if (!strcmp(words,stop[i])) return true;
+        "请回首页","请返回首页","返回","结束聊天","退出聊天","晚安","不用了","没事了","不想聊了","聊完了",NULL};
+    const char *command=without_address(words);
+    for (int i=0;stop[i];i++) if (!strcmp(command,stop[i])) return true;
     return false;
 }
 
@@ -130,8 +141,9 @@ int talk_transport(const char *spoken)
         {"下一首",8},{"下一个",8},{"上一首",9},{"上一个",9},
         {"再听一遍",11},{"再看一遍",11},{"再来一遍",11}
     };
+    const char *command=without_address(words);
     for (size_t i=0;i<sizeof commands/sizeof commands[0];i++)
-        if (!strcmp(words,commands[i].words)) return commands[i].action;
+        if (!strcmp(command,commands[i].words)) return commands[i].action;
     return 0;
 }
 
@@ -140,8 +152,8 @@ bool talk_wants_recording(const char *s)
     if (strstr(s,"？") || strchr(s,63)) return false;
     char words[128];
     compact(words,s,sizeof words);
-    const char *p=words;
-    const char *const prefix[]={"小特","请","帮我","我想要","我要","我想","想","现在","开始","给我","给妈妈",
+    const char *p=without_address(words);
+    const char *const prefix[]={"请","帮我","我想要","我要","我想","想","现在","开始","给我","给妈妈",
                                   "给爸爸","给奶奶","给爷爷","给外婆","给外公",NULL};
     for (int i=0;prefix[i];i++) {
         size_t len=strlen(prefix[i]);

@@ -17,9 +17,9 @@ from dialogue import BLOCKED_TEXT, WAKE, compact
 
 from providers import chat_config
 
-MAX_SECONDS = 8
+MAX_SECONDS = 12
 TURN_LIMIT = 4
-SYSTEM = """你是小特，陪三岁小朋友用普通话聊天。按本轮请求决定是否调用工具；历史只用于理解指代。
+SYSTEM = """你是小特，陪三岁小朋友用普通话聊天。自我介绍时说“我是小特”。按本轮请求决定是否调用工具；历史只用于理解指代。
 普通问题直接用孩子能懂的词回答一两句，最多五十个字。适合朗读，不用格式或表情，不念唤醒词。
 不知道就说不知道。不要复述歌词，不索取私密信息，不让孩子保密。危险、伤病和用药要请身边的大人帮忙。
 设备操作只能通过工具完成，不假装成功。想看清单用 list_media，打开菜单用 open_menu。想看视频、点播片名或主题，直接调用 play_video，
@@ -122,7 +122,7 @@ class ChatModel:
         remaining = check(deadline)
         response = http.post(
             self.config.endpoint, headers=headers, json=body,
-            timeout=Timeout(total=remaining, connect=min(1.8, remaining)),
+            timeout=Timeout(total=remaining, connect=min(3.5, remaining)),
             allow_redirects=False, stream=True)
         try:
             if response.status_code != 200:

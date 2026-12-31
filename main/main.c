@@ -44,5 +44,5 @@ void app_main(void)
     /* GSP retains the callback context. Device UI/controller live until reboot;
      * teardown requires quiescing GSP before app_hello_destroy(), then closing UI. */
     app_link_start();
-    ESP_LOGI(TAG, "Xiaote 1.0.0 ready");
+    ESP_LOGI(TAG, "小特已就绪");
 }

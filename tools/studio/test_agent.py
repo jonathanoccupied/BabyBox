@@ -46,6 +46,20 @@ class TurnTests(unittest.TestCase):
     def sent(self, index=-1):
         return self.model.respond.call_args_list[index].args[0]
 
+    def test_assistant_address_does_not_authorize_recording_or_replay_wake_words(self):
+        record = ask("device_control", operation="record")
+        for greeting in ("小特小特", "你好小特", "小特，小特", "你好，小特"):
+            with self.subTest(greeting=greeting):
+                self.assertEqual(self.turn(greeting+"，请录音", record), action(5))
+                denied = self.turn(greeting+"，别录音", record, say("好的。"))
+                self.assertEqual(denied["action"], 0)
+                denied = self.turn(greeting+"，录音？", record, say("要录音吗？"))
+                self.assertEqual(denied["action"], 0)
+                with self.assertRaises(Unavailable):
+                    self.turn("你是谁", say(greeting+"。"))
+        self.assertEqual(self.turn("你是谁", say("我是小特。"))["answer"], "我是小特。")
+        self.assertIn("你是小特", self.sent()[0]["content"])
+
     def test_raw_chat_context_expiry_and_isolation(self):
         q = "天空为什么是蓝色"
         result = self.turn(q, say("空气把蓝光散开了。"))
@@ -177,6 +191,22 @@ class TurnTests(unittest.TestCase):
             self.assertEqual(self.turn("我想看恐龙",ask("play_video",query="视频"),say("没有"))["action"],0)
             visible.return_value=[]
             self.assertEqual(self.turn("我想看蓝妹妹",call,say("没有"))["action"],0)
+
+    def test_assistant_address_does_not_select_a_title_or_supply_a_preference(self):
+        rows = [dict(id=1, name="小熊", kind=3, asset="1"*32),
+                dict(id=2, name="小特", kind=3, asset="2"*32)]
+        play = ask("play_media", kind="music", id=1)
+        with patch.object(self.catalog, "sync_snapshot", return_value=rows):
+            out = self.turn("你好小特，我想听大象", ask("play_media", kind="music", id=2), say("没找到。"))
+            self.assertEqual(out["action"], 0)
+            self.assertEqual(self.turn("小特小特，我想听小熊", play), action(3, 1))
+        create = ask("create_memory", slot="animal", value="小熊")
+        self.turn("你好，小特，记住我喜欢小猫", ask("create_memory", slot="animal", value="小特"), say("好的。"))
+        self.assertIn("error", self.sent()[-1]["content"])
+        self.turn("小特小特，记住我喜欢小熊", create, say("好的。"))
+        self.assertTrue(json.loads(self.sent()[-1]["content"])["ok"])
+        self.turn("小特，忘记我喜欢的颜色", ask("delete_memory", slot="animal"), say("好。"))
+        self.assertIn("error", self.sent()[-1]["content"])
 
     def test_memory_consent_ownership_restart_update_and_deletion(self):
         create = ask("create_memory", slot="color", value="蓝色")

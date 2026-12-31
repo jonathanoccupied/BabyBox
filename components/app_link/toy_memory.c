@@ -187,8 +187,13 @@ static request_t parse(char *text)
 {
     while (trim(text,"。") || trim(text,"！") || trim(text,"!") || trim(text," ")) {}
     bool question=trim(text,"？") || trim(text,"?");
-    if (skip(&text,"小特小特") || skip(&text,"小特")) {
+    if (skip(&text,"你好")) {
         if (!skip(&text,"，")) skip(&text,",");
+        if (!skip(&text,"小特")) return (request_t){0};
+        if (!skip(&text,"，")) skip(&text,",");
+    } else if (skip(&text,"小特")) {
+        if (!skip(&text,"，")) skip(&text,",");
+        if (skip(&text,"小特") && !skip(&text,"，")) skip(&text,",");
     }
     skip(&text,"请");
     if (one_of(text,"我叫什么|我叫什么名字|我的小名是什么|我的小名叫什么|我的昵称是什么|你还记得我叫什么吗"))

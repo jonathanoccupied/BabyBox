@@ -51,7 +51,7 @@ En ambas demos, abre [Studio](https://127.0.0.1:8845) en el mismo ordenador. [Co
 
 ### Habla con el osito en mandarín
 
-En la pantalla de inicio, toca el osito o di «小特小特» (*Xiǎotè Xiǎotè*). En modo autónomo, el dispositivo reconoce órdenes predefinidas como «我要留言» («Quiero dejar un mensaje»).
+En la pantalla de inicio, toca al osito Xiaote. Con el firmware compilado desde `main`, también puedes decir «小特小特» (*Xiǎotè Xiǎotè*) o «你好小特» (*Nǐ hǎo Xiǎotè*). La activación por voz solo funciona en la pantalla de inicio. Espera a que Xiaote te salude antes de dar una orden. En modo autónomo, el dispositivo reconoce órdenes predefinidas como «我要留言» («Quiero dejar un mensaje»).
 
 Para conversar con el osito, vincula el dispositivo con Studio y configura el reconocimiento de voz, un modelo de lenguaje que pueda usar herramientas y la síntesis de voz. Prueba a decir «打开相册» («Abre el álbum de fotos»), pide una canción de la biblioteca, ajusta el volumen o haz una pregunta. Si vuelves a preguntar antes de que pasen 90 segundos, Studio puede tener en cuenta los 3 últimos intercambios de la misma sesión.
 

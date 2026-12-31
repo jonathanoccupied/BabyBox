@@ -28,7 +28,8 @@
 #endif
 
 enum { OPEN_MS=3000, READ_MS=1500, IO_BYTES=4096,
-       POLL_MS=220, PARTIAL_BYTES=160000, AGENT_BYTES=4096 };
+       POLL_MS=220, FINAL_WRITE_MS=800, PARTIAL_BYTES=160000, AGENT_BYTES=4096,
+       SPEECH_HEADER_US=12000000, SPEECH_IDLE_US=3000000 };
 // All playback state has a single owner, the media worker.
 static esp_http_client_handle_t stream;
 static enum { HTTP_INACTIVE, HTTP_READING, HTTP_PAUSED } transfer;
@@ -140,16 +141,20 @@ static bool poll_dialogue(const dialogue_t *d)
     return ms>0 && esp_http_client_set_timeout_ms(d->client,ms)==ESP_OK;
 }
 
-static bool send_dialogue(const dialogue_t *d,const char *src,size_t bytes)
+static bool send_dialogue(const dialogue_t *d,const char *src,size_t bytes,int write_ms)
 {
-    while (bytes && poll_dialogue(d)) {
+    // A synchronous write may already have sent part of a block on timeout.
+    // Give the full recording extra time, but never resend a failed block.
+    while (bytes) {
+        int ms=remaining_ms(d,write_ms);
+        if (!ms || esp_http_client_set_timeout_ms(d->client,ms)!=ESP_OK) return false;
         int want=bytes>IO_BYTES ? IO_BYTES : (int)bytes;
         int n=esp_http_client_write(d->client,src,want);
         if (n<=0 || n>want) return false;
         src+=n;
         bytes-=(size_t)n;
     }
-    return !bytes;
+    return true;
 }
 
 static int read_dialogue(const dialogue_t *d,char *out,size_t capacity,int *response_status)
@@ -193,7 +198,8 @@ int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *ou
     d.client=request(&studio,partial ? "/partial" : "/agent",(int)len,
                      partial ? "application/octet-stream" : "application/json",ms,kind==DIALOGUE_FINAL);
     if (!d.client) return -1;
-    int n=send_dialogue(&d,body,len) ? read_dialogue(&d,out,capacity,NULL) : -1;
+    int write_ms=kind==DIALOGUE_FINAL ? FINAL_WRITE_MS : POLL_MS;
+    int n=send_dialogue(&d,body,len,write_ms) ? read_dialogue(&d,out,capacity,NULL) : -1;
     release(d.client);
     if (n<=0 || !remaining_ms(&d,1)) {
         out[0]=0;
@@ -205,15 +211,22 @@ int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *ou
 
 // Paired speech stays on the Studio transport. Never retry on another provider.
 // The recognition worker hands a single stable PCM allocation to the player.
-static bool read_speech(const dialogue_t *d,volc_output_t *out)
+static int64_t speech_window(int64_t end,int64_t us)
+{
+    int64_t until=esp_timer_get_time()+us;
+    return until<end ? until : end;
+}
+
+static bool read_speech(dialogue_t *d,int64_t end,volc_output_t *out)
 {
     int64_t bytes;
     do {
         if (!poll_dialogue(d)) return false;
         bytes=esp_http_client_fetch_headers(d->client);
     } while (bytes==-ESP_ERR_HTTP_EAGAIN);
-    if (bytes<=0 || bytes>640000 || bytes%2 || esp_http_client_get_status_code(d->client)!=200)
-        return false;
+    if (bytes<=0 || bytes>640000 || bytes%2 || !remaining_ms(d,1) ||
+        esp_http_client_get_status_code(d->client)!=200) return false;
+    d->deadline=speech_window(end,SPEECH_IDLE_US);
 #ifdef ESP_PLATFORM
     out->pcm=heap_caps_malloc((size_t)bytes,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT);
 #else
@@ -227,7 +240,10 @@ static bool read_speech(const dialogue_t *d,volc_output_t *out)
         int n=esp_http_client_read(d->client,(char *)out->pcm+out->bytes,want);
         if (n==-ESP_ERR_HTTP_EAGAIN) continue;
         if (n<=0 || n>want) return false;
-        out->bytes+=(size_t)n;
+        out->bytes+=(size_t)n; // Include late bytes in the cleanup wipe.
+        if (!remaining_ms(d,1)) return false;
+        // Renew only on new bytes. A timeout never restarts the synthesis POST.
+        d->deadline=speech_window(end,SPEECH_IDLE_US);
         if (out->progress && !out->progress(out->context)) return false;
     }
     return esp_http_client_is_complete_data_received(d->client) && remaining_ms(d,1)>0;
@@ -237,14 +253,14 @@ bool link_speak(const char *text,int64_t deadline,bool (*active)(void),volc_outp
 {
     if (!text || !*text || strlen(text)>256 || !out || out->pcm || out->bytes ||
         !link_agent_enabled()) return false;
-    dialogue_t d={.deadline=deadline,.active=active};
+    dialogue_t d={.deadline=speech_window(deadline,SPEECH_HEADER_US),.active=active};
     int ms=remaining_ms(&d,OPEN_MS);
     if (!ms) return false;
     // Plain UTF-8 is the complete body. Do not interpolate user text into JSON.
     int n=(int)strlen(text);
     d.client=request(&studio,"/speak",n,"text/plain",ms,false);
     if (!d.client) return false;
-    bool ok=send_dialogue(&d,text,n) && read_speech(&d,out);
+    bool ok=send_dialogue(&d,text,n,POLL_MS) && read_speech(&d,deadline,out);
     release(d.client);
     return ok;
 }
@@ -261,7 +277,7 @@ int link_upload_learning(const char *body, size_t bytes)
     if (!d.client) return LEARN_RETRY;
     char reply[3];
     int status = 0;
-    bool ok = send_dialogue(&d, body, bytes) && read_dialogue(&d, reply, sizeof reply, &status) == 2 &&
+    bool ok = send_dialogue(&d, body, bytes, POLL_MS) && read_dialogue(&d, reply, sizeof reply, &status) == 2 &&
               !memcmp(reply, "ok", 2);
     release(d.client);
     if (!remaining_ms(&d, 1)) return LEARN_RETRY;

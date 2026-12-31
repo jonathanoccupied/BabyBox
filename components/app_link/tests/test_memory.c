@@ -85,6 +85,7 @@ static void preference_tests(void)
 {
     ask("我叫什么？","小米");
     ask("我最喜欢什么颜色","蓝色");
+    ask("你好小特，我最喜欢什么颜色？","蓝色");
     ask("我喜欢什么？","磁悬浮");
     ask("我喜欢磁悬浮","磁悬浮");
     assert(!writes && reads);
@@ -99,6 +100,7 @@ static void preference_tests(void)
     ask("以后叫我小花","小花");
     ask("我最喜欢的颜色改成黄色","黄色");
     assert(!has("蓝色"));
+    ask("小特，小特，我喜欢小熊","小熊");
     ask("我现在喜欢小火车了","小火车");
     assert(!has("磁悬浮"));
     toy_memory_end_turns();

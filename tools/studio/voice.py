@@ -60,9 +60,9 @@ def request(path, resource, payload, *, session=None, deadline=None, **headers):
         if remaining <= 0:
             raise TimeoutError
         return session.post(BASE+path, json=payload, headers=fields, allow_redirects=False,
-                            stream=True, timeout=Timeout(total=remaining, connect=min(1.2,remaining)))
+                            stream=True, timeout=Timeout(total=remaining, connect=min(3.5,remaining)))
     res = requests.post(BASE+path, json=payload, headers=fields, allow_redirects=False,
-                        timeout=(2,15 if path.startswith("tts") else 4))
+                        timeout=(3.5,15 if path.startswith("tts") else 4))
     if res.status_code != 200:
         raise ValueError(f"Doubao {resource} HTTP {res.status_code} "
                          f"status {res.headers.get('X-Api-Status-Code','-')}")
@@ -138,7 +138,7 @@ def recognize(samples, *, session=None, deadline=None):
     return res.json()["result"]["text"][:256]
 
 PARTIAL_SECONDS = 2.4
-LOCAL_FINAL_SECONDS = 5.5
+FINAL_SECONDS = 8.0
 
 
 class PartialASR:

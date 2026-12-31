@@ -22,6 +22,9 @@ class PromptTest(TestCase):
         self.speech = item.start()
         self.addCleanup(item.stop)
 
+    def test_start_announces_xiaote_without_repeating_the_wake_phrase(self):
+        self.assertEqual(prompts.LINES["start"], "你好呀，我是小特。叫叫我，或者点点小熊吧。")
+
     def test_default_plan_is_offline_and_read_only(self):
         with redirect_stdout(StringIO()) as out:
             prompts.main([])

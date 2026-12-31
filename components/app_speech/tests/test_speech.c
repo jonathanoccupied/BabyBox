@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "esp_wn_models.h"
 #include "../app_speech.c"
 #include "../speech_models.c"
 #include "../speech_cloud.c"
@@ -19,7 +20,9 @@ static bool mic_missing, fail_alloc, mapping_error, command_missing, reject_phra
 static int fail_nth_alloc;
 static esp_mn_results_t result = {.num = 1, .command_id = {3}};
 static esp_mn_state_t detection = ESP_MN_STATE_DETECTED;
-static int wake_status = WAKENET_DETECTED;
+static bool wake_match;
+static unsigned inferences, resets;
+static esp_mn_results_t wake_result = {.num = 1, .command_id = {APP_SPEECH_WAKE}, .prob = {.94f}};
 static esp_mn_error_t word_errors;
 static const char *vocab;
 
@@ -98,71 +101,99 @@ int xTaskCreatePinnedToCore(void (*work)(void *), const char *s, int n, void *ar
     return pdPASS;
 }
 
-static int wake_samples(model_iface_data_t *m) { assert(m); return 480; }
 static int command_chunk = 512;
 static int command_samples(model_iface_data_t *m) { assert(m); return command_chunk; }
 static int rate(model_iface_data_t *m) { assert(m); return 16000; }
-static void clean(model_iface_data_t *m) { assert(m); }
-static model_iface_data_t *new_wake(const void *name, det_mode_t mode)
-{
-    assert(name && mode == DET_MODE_95);
-    return (model_iface_data_t *)&wake_calls;
-}
+static void clean(model_iface_data_t *m) { assert(m); ++resets; }
 static model_iface_data_t *new_command(const char *name, int ms)
 {
     assert(name && ms == 8000);
     return command_missing ? NULL : (model_iface_data_t *)&command_calls;
 }
-static wakenet_state_t wake_detect(model_iface_data_t *m, int16_t *samples)
-{
-    assert(m && samples && ((uintptr_t)samples % 16)==0);
-    ++wake_calls;
-    if (disable_during_wake) {
-        disable_during_wake = false;
-        app_speech_allow_wake(false);
-    }
-    return wake_status;
-}
 static esp_mn_state_t command_detect(model_iface_data_t *m, int16_t *samples)
 {
-    assert(m && samples[0] == 73 && samples_read == 512);
-    ++command_calls;
+    assert(m && samples && ((uintptr_t)samples % 16)==0);
+    ++inferences;
+    if (speech_wake_gate() & 1u) {
+        ++wake_calls;
+        if (disable_during_wake) {
+            disable_during_wake = false;
+            app_speech_allow_wake(false);
+        }
+    }
+    if (wake_match) return ESP_MN_STATE_DETECTED;
+    if ((captured->route & MODE_MASK) == APP_SPEECH_COMMAND) ++command_calls;
     if (mode_during_detect >= 0) {
         app_speech_set_mode(mode_during_detect);
         mode_during_detect = -1;
     }
     return detection;
 }
-static esp_mn_results_t *results(model_iface_data_t *m) { assert(m); return &result; }
+static esp_mn_results_t *results(model_iface_data_t *m)
+{
+    assert(m);
+    return wake_match ? &wake_result : &result;
+}
+static unsigned threshold_changes;
+static float threshold;
+static int set_threshold(model_iface_data_t *m, float value)
+{
+    assert(m && value > 0 && value < 1);
+    ++threshold_changes;
+    threshold = value;
+    return -2; // The native implementation does not return an ESP error code.
+}
+static int wake_samples(model_iface_data_t *m) { assert(m); return 480; }
+static model_iface_data_t *new_wake(const void *name, det_mode_t mode)
+{
+    assert(name && mode == DET_MODE_95);
+    return (model_iface_data_t *)&wake_calls;
+}
+static unsigned native_calls;
+static bool native_hit;
+static wakenet_state_t wake_detect(model_iface_data_t *m, int16_t *samples)
+{
+    assert(m && samples && (uintptr_t)samples % 16 == 0);
+    ++native_calls;
+    return native_hit ? WAKENET_DETECTED : WAKENET_NO_DETECT;
+}
 static void unsupported_wake_clean(model_iface_data_t *m)
 {
     (void)m;
     assert(!"S31 WakeNet9 clean crashes on this model");
 }
 static bool tuned;
-static int threshold(model_iface_data_t *model, float value, int index)
+static int native_threshold(model_iface_data_t *model, float value, int index)
 {
-    assert(model && value >= .45f && value <= .55f && index == 1);
+    assert(model && value >= .60f && value <= .75f && index == 1);
     tuned = true;
     return 1;
 }
-static const esp_wn_iface_t wn_api = {.set_det_threshold = threshold, .create = new_wake, .destroy = clean,
+static const esp_wn_iface_t wn_api = {.set_det_threshold = native_threshold, .create = new_wake, .destroy = clean,
     .get_samp_rate = rate, .get_samp_chunksize = wake_samples, .detect = wake_detect, .clean = unsupported_wake_clean};
-static esp_mn_iface_t mn_api = {.create = new_command, .destroy = clean, .get_samp_rate = rate,
-    .get_samp_chunksize = command_samples, .detect = command_detect, .get_results = results, .clean = clean};
-
 const esp_wn_iface_t *esp_wn_handle_from_name(const char *name) { assert(strstr(name, "xiaotexiaote")); return &wn_api; }
+static esp_mn_iface_t mn_api = {.create = new_command, .destroy = clean, .get_samp_rate = rate,
+    .get_samp_chunksize = command_samples, .detect = command_detect, .set_det_threshold = set_threshold, .get_results = results, .clean = clean};
+
 esp_mn_iface_t *esp_mn_handle_from_name(char *name) { assert(strstr(name, "mn7_cn")); return &mn_api; }
 esp_err_t esp_mn_commands_alloc(const esp_mn_iface_t *api, model_iface_data_t *m)
 {
     assert(api == &mn_api && m); return ESP_OK;
 }
 esp_err_t esp_mn_commands_free(void) { return ESP_OK; }
-static unsigned phrases;
+static unsigned phrases, wake_phrases;
 esp_err_t esp_mn_commands_add(int command, const char *phrase)
 {
     if (reject_phrase) return ESP_ERR_INVALID_ARG;
-    assert(command >= 2 && command <= 11);
+    if (command == 30) {
+        assert(!strcmp(phrase, "xiao te xiao te"));
+        wake_phrases |= 1;
+    } else if (command == APP_SPEECH_WAKE) {
+        assert(!strcmp(phrase, "ni hao xiao te"));
+        wake_phrases |= 2;
+    } else {
+        assert(command >= APP_SPEECH_VIDEO && command <= APP_SPEECH_REPEAT);
+    }
     char text[64];
     assert(strlen(phrase) < sizeof(text));
     strcpy(text, phrase);
@@ -172,7 +203,7 @@ esp_err_t esp_mn_commands_add(int command, const char *phrase)
         if (!strstr(vocab, token)) fprintf(stderr, "Unknown MultiNet token %s\n", s);
         assert(strstr(vocab, token));
     }
-    phrases |= 1U << command;
+    if (command != 30) phrases |= 1U << command;
     return ESP_OK;
 }
 esp_mn_error_t *esp_mn_commands_update(void) { return word_errors.num ? &word_errors : NULL; }
@@ -198,8 +229,12 @@ srmodel_list_t *srmodel_load(const void *data) { assert(data == mock_image); ret
 char *esp_srmodel_filter(srmodel_list_t *models, const char *one, const char *two)
 {
     assert(models == &mock_list && one && two);
-    if (!strcmp(one, ESP_WN_PREFIX)) assert(!strcmp(two, "xiaotexiaote"));
-    return !strcmp(one, ESP_WN_PREFIX) ? "wn9_xiaotexiaote_tts2" : "mn7_cn";
+    if (!strcmp(one, ESP_WN_PREFIX)) {
+        assert(!strcmp(two, "xiaotexiaote"));
+        return "wn9_xiaotexiaote_tts2";
+    }
+    assert(!strcmp(one, ESP_MN_PREFIX) && !strcmp(two, ESP_MN_CHINESE));
+    return "mn7_cn";
 }
 void esp_srmodel_deinit(srmodel_list_t *list) { assert(list == &mock_list); }
 
@@ -263,8 +298,9 @@ static void models_test(void)
     word_errors.num = 2;
     assert(!speech_models_open());
     word_errors.num = 0;
+    phrases = wake_phrases = 0;
     captured->models = speech_models_open();
-    assert(captured->models && phrases == 0xffc);
+    assert(captured->models && wake_phrases == 3 && phrases == 0xffe);
 }
 
 static void capture_test(void)
@@ -295,13 +331,13 @@ static void recognize_test(void)
     unsigned previous = app_speech_set_mode(0);
     unsigned listen = app_speech_set_mode(0);
     assert(listen != previous);
-    wake_status = WAKENET_NO_DETECT;
-    capture_step(captured);
+    test_level = 108;
+    capture_step(captured); // Ordinary "music" cannot run in passive mode.
     assert(wake_calls == 1 && event_count == 1);
-    wake_status = WAKENET_DETECTED;
+    wake_match = true;
     capture_step(captured);
     assert(last_event == 1 && wake_calls == 2 && event_route == listen);
-    wake_status = WAKENET_NO_DETECT;
+    wake_match = false;
     assert(app_speech_set_mode(0) != event_route);
     app_speech_set_mode(1);
     detection = ESP_MN_STATE_DETECTING;
@@ -311,7 +347,7 @@ static void recognize_test(void)
     capture_step(captured);
     assert(last_event == 3 && command_calls == 2);
     capture_step(captured);
-    assert(wake_calls == 5);
+    assert(inferences == 5); // Only one decoder pass for each block, including commands.
     app_speech_set_mode(1);
     mode_during_detect = 3;
     capture_step(captured);
@@ -335,6 +371,158 @@ static void recognize_test(void)
     read_error = 1;
     capture_step(captured);
     assert(last_event == 12 && event_count == 7);
+}
+
+static void wake_scores(void)
+{
+    speech_models_t *models = captured->models;
+    _Alignas(16) int16_t in[SPEECH_CAPACITY] = {0};
+    detection = ESP_MN_STATE_DETECTED;
+    wake_match = true;
+    speech_models_detect(models, APP_SPEECH_COMMAND, in);
+    unsigned changes = threshold_changes;
+    wake_result.command_id[0] = 30;
+    wake_result.prob[0] = .035f;
+    assert(!speech_models_detect(models, APP_SPEECH_PASSIVE, in));
+    assert(threshold > .035f && threshold <= .08f);
+    wake_result.prob[0] = .08f;
+    assert(speech_models_detect(models, APP_SPEECH_PASSIVE, in) == APP_SPEECH_WAKE);
+    assert(threshold_changes == changes + 1);
+    assert(!speech_models_detect(models, APP_SPEECH_COMMAND, in));
+    assert(threshold > .135f && threshold < .136f);
+    wake_result.prob[0] = .45f;
+    assert(speech_models_detect(models, APP_SPEECH_COMMAND, in) == APP_SPEECH_WAKE);
+    assert(threshold_changes == changes + 2);
+    wake_result.command_id[0] = APP_SPEECH_WAKE;
+    wake_result.prob[0] = .012f; // Similar greeting without the name.
+    assert(!speech_models_detect(models, APP_SPEECH_PASSIVE, in));
+    wake_result.prob[0] = .082f; // A different name in a wider search.
+    assert(!speech_models_detect(models, APP_SPEECH_PASSIVE, in));
+    wake_result.prob[0] = .094f;
+    assert(speech_models_detect(models, APP_SPEECH_PASSIVE, in) == APP_SPEECH_WAKE);
+    assert(threshold_changes == changes + 3);
+    wake_result.prob[0] = .94f;
+    wake_match = false;
+}
+
+static void native_wake_test(void)
+{
+    _Alignas(16) int16_t in[SPEECH_CAPACITY] = {0};
+    speech_models_t *models = captured->models;
+    assert(tuned);
+    detection = ESP_MN_STATE_DETECTING;
+    memset(&result.raw_string, 0, sizeof result.raw_string);
+    speech_models_reset(models);
+    native_calls = 0;
+    for (int i=0; i<15; ++i) assert(!speech_models_detect(models, APP_SPEECH_PASSIVE, in));
+    assert(native_calls == 16); // 15 MultiNet frames are exactly 16 WakeNet frames.
+    for (int i=0; i<15; ++i) {
+        detection = i==6 ? ESP_MN_STATE_TIMEOUT : ESP_MN_STATE_DETECTING;
+        assert(!speech_models_detect(models, APP_SPEECH_PASSIVE, in));
+    }
+    assert(native_calls == 32); // A MultiNet timeout must not truncate WakeNet audio.
+    native_hit = true;
+    assert(speech_models_detect(models, APP_SPEECH_PASSIVE, in) == APP_SPEECH_WAKE);
+    assert(!speech_models_detect(models, APP_SPEECH_COMMAND, in));
+    assert(native_calls == 33);
+    native_hit = false;
+}
+
+static void phoneme_tests(void)
+{
+    static const char *const positives[] = {
+        " xiao te xiao te", "ni hao xiao te ", "ni  hao xiao te",
+    };
+    static const char *const negatives[] = {
+        "", "xiao te", "xiao te xiao", "ni hao", "ni hao xiao ming",
+        "xiao te zai shui", "xiao te xiao xin", "xiao xiong xiao xiong", "ni hao xiao xiong", "ni hao xiao te mao",
+    };
+    _Alignas(16) int16_t in[SPEECH_CAPACITY] = {0};
+    detection = ESP_MN_STATE_DETECTING;
+    wake_match = false;
+    for (size_t i=0; i<sizeof(negatives)/sizeof(*negatives); ++i) {
+        strcpy(result.raw_string, negatives[i]);
+        assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    }
+    // A complete intermediate hypothesis can still be the start of a longer word.
+    strcpy(result.raw_string, "ni hao xiao te");
+    for (unsigned i=0; i<4; ++i) assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    strcpy(result.raw_string, "ni hao xiao te mao");
+    for (unsigned i=0; i<6; ++i) assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    strcpy(result.raw_string, "xiao te xiao te");
+    for (unsigned i=0; i<4; ++i) assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    speech_models_reset(captured->models);
+    for (size_t i=0; i<sizeof(positives)/sizeof(*positives); ++i) {
+        strcpy(result.raw_string, positives[i]);
+        assert(!speech_models_detect(captured->models, APP_SPEECH_COMMAND, in));
+        for (unsigned j=0; j<4; ++j) {
+            assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+        }
+        assert(speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in) == APP_SPEECH_WAKE);
+    }
+    // A competing four-syllable ending can precede a high-scoring graph
+    // detection. It must veto only this phrase, not the next utterance.
+    strcpy(result.raw_string, " ni hao xiao xing");
+    assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    detection = ESP_MN_STATE_DETECTED;
+    wake_result.prob[0] = .159f;
+    wake_match = true;
+    assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    assert(speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in) == APP_SPEECH_WAKE);
+    strcpy(wake_result.raw_string, "ni hao xiao ming");
+    assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    wake_result.raw_string[0] = 0;
+    wake_result.prob[0] = .94f;
+    wake_match = false;
+    detection = ESP_MN_STATE_DETECTING;
+    memset(result.raw_string, 'x', sizeof result.raw_string);
+    assert(!speech_models_detect(captured->models, APP_SPEECH_PASSIVE, in));
+    memset(result.raw_string, 0, sizeof result.raw_string);
+    detection = ESP_MN_STATE_DETECTED;
+    wake_match = false;
+}
+
+static void passive_tests(void)
+{
+    read_error = 0;
+    test_level = 0;
+    app_speech_set_mode(APP_SPEECH_PASSIVE);
+    unsigned start = inferences;
+    for (unsigned i=0; i<52; ++i) capture_step(captured);
+    assert(inferences == start+16); // Prime once, then pause in a quiet room.
+    for (unsigned i=0; i<64; ++i) capture_step(captured);
+    assert(inferences == start+16);
+    int events = event_count;
+    app_speech_set_mode(APP_SPEECH_MUTED);
+    capture_step(captured);
+    assert(captured->wake_used == SPEECH_BLOCK);
+    read_error = 1;
+    capture_step(captured);
+    assert(!captured->wake_used && !captured->wake_tail);
+    read_error = 0;
+    app_speech_set_mode(APP_SPEECH_PASSIVE);
+    test_level = 210;
+    for (int id=APP_SPEECH_VIDEO; id<=APP_SPEECH_REPEAT; ++id) {
+        result = (esp_mn_results_t){.num=2, .command_id={id,APP_SPEECH_WAKE}, .prob={.95f,.93f}};
+        capture_step(captured);
+        assert(event_count == events); // Never wake on a runner-up or execute the top command.
+    }
+    unsigned before = resets;
+    detection = ESP_MN_STATE_TIMEOUT;
+    capture_step(captured);
+    assert(event_count == events && resets == before+1);
+    detection = ESP_MN_STATE_DETECTED;
+    wake_match = true;
+    wake_result.prob[0] = .04f;
+    capture_step(captured);
+    assert(event_count == events);
+    // A strong greeting wins after a rejected weak match.
+    wake_result.prob[0] = .225f;
+    capture_step(captured);
+    assert(last_event == APP_SPEECH_WAKE && event_count == events+1);
+    wake_result.prob[0] = .94f;
+    wake_match = false;
+    result = (esp_mn_results_t){.num=1, .command_id={APP_SPEECH_MUSIC}};
 }
 
 #include "test_cloud.c"
@@ -417,12 +605,12 @@ static void echo_tests(void)
     assert(!memcmp(mic, &speaker[3301], sizeof(mic)));
 }
 
-static bool contains_wake_profile(const uint8_t *image)
+static bool contains_model(const uint8_t *image, const char *target)
 {
     size_t offset = 4;
     for (uint32_t i = 0; i < read_u32(image); ++i) {
         const char *name = (const char *)(image + offset);
-        if (!strcmp(name, "wn9_xiaotexiaote_tts2")) {
+        if (!strcmp(name, target)) {
             return true;
         }
         offset += MODEL_RECORD;
@@ -443,7 +631,8 @@ int main(int argc, char **argv)
     uint8_t *image = malloc((size_t)length);
     assert(image && fread(image, 1, (size_t)length, pack) == (size_t)length);
     assert(valid_image(image, (size_t)length));
-    assert(contains_wake_profile(image));
+    assert(contains_model(image, "mn7_cn"));
+    assert(contains_model(image, "wn9_xiaotexiaote_tts2"));
     assert(!valid_image(image, (size_t)(length - 1)));
     assert(!valid_image(image, 1));
     free(image);
@@ -458,8 +647,11 @@ int main(int argc, char **argv)
     startup_test();
     capture_test();
     models_test();
-    assert(tuned);
     recognize_test();
+    passive_tests();
+    wake_scores();
+    native_wake_test();
+    phoneme_tests();
     cloud_tests();
     echo_tests();
     voice_level_tests();

@@ -8,7 +8,7 @@ This controller runs on both ESP32-S31 and the native GSP host. `scene.c` comput
 
 `app_hello_create` borrows a live UI and claims its pointer observer, two canvases and a 20 ms timer. Run once. A partial registration error may still hold references to the returned controller. Quiesce GSP before `app_hello_destroy` on the host. Board services live until reset. The render task alone owns the state and front buffers.
 
-`board.c` handles the read-only library, speaker, speech tasks and one pending video frame. The render task polls a nonblocking input queue. Media events carry a playback token and speech events carry a separate route number. The board rejects events from previous speech routes. It enables WakeNet only while the home screen is visible, including during background audio. The controller also drops queued wake events on other pages. Command uploads and message recording are mutually exclusive. The image canvas copies a stable RGB565 frame, never the working JPEG buffer.
+`board.c` handles the read-only library, speaker, speech tasks and one pending video frame. The render task polls a nonblocking input queue. Media events carry a playback token and speech events carry a separate route number. The board rejects events from previous speech routes. It enables local wake detection only while the home screen is visible, including during background audio. The controller also drops queued wake events on other pages. Command uploads and message recording are mutually exclusive. The image canvas copies a stable RGB565 frame, never the working JPEG buffer.
 
 ## Navigation
 
@@ -84,7 +84,7 @@ During background audio, `port_photo` requests the selected 480 × 480 frame fro
 
 ## Voice animation
 
-Say “小特小特” on the home screen, tap the bear or hold it for 450 ms to start a conversation. During a conversation, tap or hold the full-screen bear to interrupt. The microphone still accepts commands and follow-ups in listening mode. Other pages use touch, so the wake phrase cannot interrupt a video or recording. The upper-left back arrow leaves the conversation. A press on the arrow or bear remains valid if a prompt or reply finishes while the finger is down and the target stays on screen. Drags and page changes cancel the press until release.
+On the home screen, say “小特小特” or “你好小特”, tap the bear or hold it for 450 ms. Wait for the greeting before asking a question. During a conversation, tap or hold the full-screen bear to interrupt. The microphone still accepts commands and follow-ups in listening mode. Other pages use touch, so the wake phrase cannot interrupt a video or recording. The upper-left back arrow leaves the conversation. A press on the arrow or bear remains valid if a prompt or reply finishes while the finger is down and the target stays on screen. Drags and page changes cancel the press until release.
 
 `toy_page` selects the visible page independently of the active audio player. The controller retains the clip, pause state and completion token when the player moves into the background.
 
@@ -112,11 +112,11 @@ Ambiguous matches (21) play `clarify`. Service errors (29), failed synthesized r
 
 Voice commands can open videos (22), music (24), messages (25) or photos (26), show a specified photo (23) and play a local recording (4). A volume command (27) accepts a level from 1 through 85. During conversation, a short local greeting invites the child to continue. The device reports the active screen and clip and hides temporary reply IDs.
 
-The speaker worker drains 100 ms of silence before reporting completion. Online recognition allows up to five seconds of input and discards the initial 200 ms of DMA residue, reduced to 125 ms after verified silence. Silence ends the turn without uploading audio. Offline command recognition has an eight-second window. The UI has a separate 19.5-second watchdog for a stalled command. Run `sh tests/run.sh` from the project root to check turn limits, interruption, replay, ordinary media and stale callbacks.
+The speaker worker drains 100 ms of silence before reporting completion. Online recognition allows up to five seconds of input and discards the initial 200 ms of DMA residue, reduced to 125 ms after verified silence. Silence ends the turn without uploading audio. Offline command recognition has an eight-second window. The UI watchdog allows 19.5 seconds for a stalled command and 36 seconds including capture while the assistant is thinking or preparing speech. Run `sh tests/run.sh` from the project root to check turn limits, interruption, replay, ordinary media and stale callbacks.
 
 ### Live captions
 
-The bear canvas displays the latest two lines below the mouth. The character is called 小特 and the local wake phrase stays 小特小特. A mint 你： marks the child's words and a peach 小特： marks the reply. Local conversation prompts use the matching text from `tools/studio/prompts.py`. The UI samples the current UTF-8 snapshot every 40 ms and resolves glyphs only when the speaker, prompt or text revision changes. Leaving the conversation clears the overlay.
+The bear canvas displays the latest two lines below the mouth. The bear is called 小特 (Xiǎotè). A mint 你： marks the child's words and a peach 小特： marks the reply. Local conversation prompts use the matching text from `tools/studio/prompts.py`. The UI samples the current UTF-8 snapshot every 40 ms and resolves glyphs only when the speaker, prompt or text revision changes. Leaving the conversation clears the overlay.
 
 `captions/zh24.bin` is a read-only library entry (kind 5, name `zh24`). It contains a BX24 header, a little-endian 32-bit glyph count, sorted 16-bit code points each followed by a 24 × 24 bitmap with two-bit coverage, and the original SIL Open Font License. The atlas covers GB2312 Chinese characters, printable ASCII and common punctuation. Unsupported characters use □. A library without the entry lacks both captions and audio row labels. To regenerate the asset from the pinned LVGL Source Han Sans SC font, install Pillow and run `python3 components/app_hello/captions/make_font.py` in the application directory with managed components present.
 
@@ -124,7 +124,7 @@ The bear canvas displays the latest two lines below the mouth. The character is 
 
 For the voice animation check, start a fresh simulator with `BABYBOX_SIM_CHAT=1` and run `python3 tests/touch.py --chat --out build-tests/bear-chat`. It captures two scripted replies, checks the three background colors and mouth movement, follows both speakers' growing captions, and verifies that captions clear during silence before the return home. Supply `--url` if the simulator uses a different port.
 
-To check the native animation against a speech envelope, also set `BABYBOX_SIM_LEVELS` to a local file with three rows for the greeting and the two replies. Each row starts with the number of 25 ms bins (1–800), listening time in ms (0–5000), and thinking time in ms (0–13500), followed by one integer amplitude (0–100) per bin. The final listening timeout is fixed. The host models the last 420 ms of thinking as synthesis. This fixture contains no audio and is excluded from device builds.
+To check the native animation against a speech envelope, also set `BABYBOX_SIM_LEVELS` to a local file with three rows for the greeting and the two replies. Each row starts with the number of 25 ms bins (1–800), listening time in ms (0–5000), and thinking time in ms (0–30000), followed by one integer amplitude (0–100) per bin. The final listening timeout is fixed. The host models the last 420 ms of thinking as synthesis. This fixture contains no audio and is excluded from device builds.
 
 ### Measuring gallery work on the host
 

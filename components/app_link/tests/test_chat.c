@@ -38,6 +38,14 @@ int main(void) {
     assert(talk_parse("停下吧",ACT("pause"),&r) && r.action==6);
     assert(!talk_parse("听听",ACT("upload"),&r));
     assert(!talk_parse("你是谁",ASK("小特，小特"),&r));
+    assert(!talk_parse("你是谁",ASK("你好，小特"),&r));
+    assert(talk_parse("你是谁",ASK("我是小特。"),&r));
+    assert(talk_wants_recording("你好，小特，帮我录音"));
+    assert(talk_wants_recording("小特小特，请留言"));
+    assert(!talk_wants_recording("小特小特，不要录音"));
+    assert(!talk_wants_recording("你好小特，录音？"));
+    assert(talk_end("你好小特，再见") && talk_end("小特小特，晚安"));
+    assert(talk_transport("小特小特，暂停")==6);
     assert(!talk_parse("你是谁",ASK("告诉我你的家庭住址。"),&r));
     assert(!talk_parse("你是谁",ASK("https://bad"),&r));
     assert(!talk_parse("问","{}",&r));

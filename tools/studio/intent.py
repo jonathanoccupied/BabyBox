@@ -7,7 +7,7 @@ from threading import Lock
 from time import monotonic
 import unicodedata
 
-from catalog import ALIASES, TAIL, normalized
+from catalog import ADDRESS, ALIASES, TAIL, normalized
 
 MODEL_PATH = Path(__file__).resolve().parents[2] / "build-local/embeddings/bge-small-zh-v1.5.onnx"
 # Xenova/bge-small-zh-v1.5, revision 75c43b069aac4d136ba6bc1122f995fedcfd2781,
@@ -16,7 +16,7 @@ MODEL_HASH = "15b717c382bcb518ba457b93ea6850ede7f4f1cd8937454aa06972366cd19bcc"
 VOCAB_HASH = "45bbac6b341c319adc98a532532882e91a9cefc0329aa57bac9ae761c27b291c"
 VIDEO, TIMEOUT, MISSING, CLARIFY = 2, 12, 20, 21
 MAX_HITS, FOLLOWUP_SECONDS = 24, 25
-LEAD = re.compile(r"^(?:小特|你好|请|帮我|给我|我|还要|还想|想要|想|要|先|能不能|可以)+")
+LEAD = re.compile(r"^(?:你好|请|帮我|给我|我|还要|还想|想要|想|要|先|能不能|可以)+")
 POLITE = re.compile(r"(?:好吗|好不好|可以吗|给我听|给我看|一下|呀|吧|呢|吗|啦|啊|哇|了)+$")
 FAMILY = r"(?:爸爸|妈妈|爷爷|奶奶|外婆|外公|姥姥|姥爷|哥哥|姐姐|弟弟|妹妹|宝宝|我)"
 # Full phrases, never arbitrary substring hits. IDs match app_speech.h.
@@ -148,16 +148,21 @@ class Intent:
             self.pending = ()
             if not isinstance(text, str) or len(text) > 256 or "\0" in text:
                 return TIMEOUT, 0
-            cleaned = "".join(c for c in unicodedata.normalize("NFKC", text).casefold() if c.isalnum())
-            phrase = POLITE.sub("", LEAD.sub("", cleaned))
+            words = unicodedata.normalize("NFKC", text).casefold().strip()
+            words = re.sub(r"^小特[,、 ]+(?!小特)", "", words)
+            cleaned = "".join(c for c in words if c.isalnum())
+            phrase = POLITE.sub("", LEAD.sub("", ADDRESS.sub("", cleaned)))
             if not phrase or len(phrase) > 96:
                 return TIMEOUT, 0
+            question = "?" in words or bool(re.search("吗|能不能|可以不可以|可不可以|能否", cleaned))
             # "录音" means record. "听录音" and "妈妈的录音" are playback.
             if phrase in ("留言", "录音"):
-                return 5, 0
+                return (TIMEOUT, 0) if question else (5, 0)
             command_text = normalized(phrase)
             for command, pattern in ACTIONS.items():
                 if re.fullmatch(pattern, command_text):
+                    if command == 5 and question:
+                        return TIMEOUT, 0
                     if command==3:
                         latest=self.catalog.latest("music")
                         return command, latest["id"] if latest else 0

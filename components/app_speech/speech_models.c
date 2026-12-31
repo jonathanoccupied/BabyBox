@@ -16,6 +16,8 @@
 
 enum {
     COMMAND_TIMEOUT_MS = 8000,
+    COMPETING_GREETING = 5, // A phonetic candidate, never a command ID.
+    WAKE_PAIR_ID = 30, // Internal grammar ID, never exposed as a device action.
     MAX_MODELS = 16,
     MAX_FILES = 16,
     MODEL_RECORD = SRMODEL_STRING_LENGTH + 4,
@@ -25,12 +27,15 @@ enum {
 struct speech_models {
     esp_partition_mmap_handle_t mapping;
     srmodel_list_t *list;
-    const esp_wn_iface_t *wake;
     const esp_mn_iface_t *command;
-    model_iface_data_t *wake_data;
     model_iface_data_t *command_data;
+    const esp_wn_iface_t *wake;
+    model_iface_data_t *wake_data;
+    size_t wake_samples, wake_used;
+    int16_t wake_storage[SPEECH_CAPACITY + 8];
     bool owns_commands;
-    size_t wake_samples;
+    bool listening_for_wake;
+    unsigned candidate, stable_samples;
     size_t command_samples;
 };
 
@@ -38,6 +43,7 @@ static const struct {
     int id;
     const char *pinyin;
 } vocabulary[] = {
+    {WAKE_PAIR_ID, "xiao te xiao te"}, {APP_SPEECH_WAKE, "ni hao xiao te"},
     {APP_SPEECH_VIDEO, "kan shi pin"}, {APP_SPEECH_VIDEO, "kan dong hua pian"},
     {APP_SPEECH_VIDEO, "kan dian shi"}, {APP_SPEECH_VIDEO, "xiao huo che"},
     {APP_SPEECH_VIDEO, "kan xiao huo che"}, {APP_SPEECH_VIDEO, "wo yao kan shi pin"},
@@ -140,8 +146,8 @@ static bool init_engines(speech_models_t *models)
     if (!models->wake_data || !models->command_data) {
         return false;
     }
-    // Softer voices missed the default S31 threshold in acoustic testing.
-    const float wake_threshold = .47f;
+    // The softer .47 setting also triggered on a single name on S31.
+    const float wake_threshold = .65f;
     if (!models->wake->set_det_threshold ||
         !models->wake->set_det_threshold(models->wake_data, wake_threshold, 1)) {
         ESP_LOGW(MODEL_TAG, "Using WakeNet default threshold");
@@ -207,45 +213,150 @@ speech_models_t *speech_models_open(void)
     return NULL;
 }
 
-void speech_models_reset(speech_models_t *models, int mode)
+static void reset_command(speech_models_t *models)
 {
-    // Keep WakeNet streaming. ESP-SR 2.6.2 on S31 with WakeNet9
-    // faults in dl_convq_queue_bzero on clean() before the first detection.
-    if (models && mode == APP_SPEECH_COMMAND) {
-        models->command->clean(models->command_data);
-    }
+    models->candidate = 0;
+    models->stable_samples = 0;
+    models->command->clean(models->command_data);
+}
+
+void speech_models_reset(speech_models_t *models)
+{
+    if (!models) return;
+    // WakeNet9 on S31 cannot safely be cleaned. Discard the partial frame.
+    models->wake_used = 0;
+    reset_command(models);
 }
 
 size_t speech_models_samples(const speech_models_t *models, int mode)
 {
-    if (models && mode == APP_SPEECH_PASSIVE) {
-        return models->wake_samples;
-    }
-    if (models && mode == APP_SPEECH_COMMAND) {
+    if (models && (mode == APP_SPEECH_PASSIVE || mode == APP_SPEECH_COMMAND)) {
         return models->command_samples;
     }
     return SPEECH_BLOCK;
 }
 
+// The S31 MultiNet7 command graph uses exp(-2) as its default threshold.
+// Keep the more sensitive search local to passive listening. Changing modes
+// must not lower the threshold for actions such as starting a recording.
+static const float command_floor = 0.13533528f;
+static const float passive_floor = 0.07f;
+
+static void select_search(speech_models_t *models, bool passive)
+{
+    if (models->listening_for_wake == passive) return;
+    speech_models_reset(models);
+    if (models->command->set_det_threshold) {
+        models->command->set_det_threshold(models->command_data,
+                                            passive ? passive_floor : command_floor);
+    }
+    models->listening_for_wake = passive;
+}
+
+static bool wake_match_score(int id, float score, bool passive)
+{
+    // Require a stronger match for greetings shared by many names.
+    const float minimum = id == APP_SPEECH_WAKE ? 0.09f : passive_floor;
+    return score >= (passive ? minimum : command_floor) && score <= 1.0f;
+}
+
+// The free phoneme path can finish a repeated name even when the command
+// graph never emits DETECTED. Accept complete sequences only. Never keep
+// or log the decoder transcript, and never use it to execute a command.
+static unsigned complete_wake(const esp_mn_results_t *match)
+{
+    if (!match) return 0;
+    char words[40];
+    size_t used = 0;
+    for (size_t i=0; i<sizeof(match->raw_string); ++i) {
+        char ch = match->raw_string[i];
+        if (!ch) {
+            if (used && words[used-1] == ' ') --used;
+            words[used] = 0;
+            if (!strcmp(words, "xiao te xiao te")) return 1;
+            if (!strcmp(words, "ni hao xiao te")) return 2;
+            // A different fourth syllable or a longer word must not be
+            // overridden by a later graph guess for the greeting.
+            if (!strncmp(words, "ni hao xiao ", sizeof("ni hao xiao ")-1)) return COMPETING_GREETING;
+            return 0;
+        }
+        if (ch == ' ' && (!used || words[used-1] == ' ')) continue;
+        if (used >= sizeof(words)-1) return 0;
+        words[used++] = ch;
+    }
+    return 0;
+}
+
+static bool stable_wake(speech_models_t *models)
+{
+    // A partial "ni hao xiao te" may still grow into "ni hao xiao te bie".
+    // Wait 160 ms for the same whole phrase. Only keep a numeric candidate.
+    const esp_mn_results_t *match = models->command->get_results(models->command_data);
+    unsigned current = complete_wake(match);
+    if (models->candidate != current) {
+        models->candidate = current;
+        models->stable_samples = 0;
+    }
+    if (!current || current == COMPETING_GREETING) return false;
+    models->stable_samples += models->command_samples;
+    return models->stable_samples >= SPEECH_RATE * 160 / 1000;
+}
+
+// MultiNet and WakeNet consume different frame sizes (512 and 480 on S31).
+// Keep one continuous, aligned stream for the dedicated repeated-name model.
+static bool detect_name(speech_models_t *models, const int16_t *input)
+{
+    int16_t *frame = (int16_t *)(((uintptr_t)models->wake_storage + 15) & ~(uintptr_t)15);
+    size_t remaining = models->command_samples;
+    while (remaining) {
+        size_t n = models->wake_samples - models->wake_used;
+        if (n > remaining) n = remaining;
+        memcpy(frame + models->wake_used, input, n * sizeof(*input));
+        models->wake_used += n;
+        input += n;
+        remaining -= n;
+        if (models->wake_used == models->wake_samples) {
+            models->wake_used = 0;
+            if (models->wake->detect(models->wake_data, frame) == WAKENET_DETECTED) return true;
+        }
+    }
+    return false;
+}
+
 int speech_models_detect(speech_models_t *models, int mode, int16_t *input)
 {
-    if (!models) {
-        return mode == APP_SPEECH_COMMAND ? APP_SPEECH_TIMEOUT : 0;
-    }
-    if (mode == APP_SPEECH_PASSIVE) {
-        wakenet_state_t status = models->wake->detect(models->wake_data, input);
-        return status == WAKENET_DETECTED ? APP_SPEECH_WAKE : 0;
+    if (!models) return mode == APP_SPEECH_COMMAND ? APP_SPEECH_TIMEOUT : 0;
+    const bool passive = mode == APP_SPEECH_PASSIVE;
+    select_search(models, passive);
+    if (passive && detect_name(models, input)) {
+        speech_models_reset(models);
+        return APP_SPEECH_WAKE;
     }
     esp_mn_state_t status = models->command->detect(models->command_data, input);
     if (status == ESP_MN_STATE_DETECTING) {
-        return 0;
+        if (!passive || !stable_wake(models)) return 0;
+        speech_models_reset(models);
+        return APP_SPEECH_WAKE;
     }
+
+    int event = mode == APP_SPEECH_COMMAND ? APP_SPEECH_TIMEOUT : 0;
     if (status == ESP_MN_STATE_DETECTED) {
-        esp_mn_results_t *match = models->command->get_results(models->command_data);
-        if (match && match->num > 0 && match->command_id[0] >= APP_SPEECH_VIDEO &&
-            match->command_id[0] <= APP_SPEECH_REPEAT) {
-            return match->command_id[0];
+        const esp_mn_results_t *match = models->command->get_results(models->command_data);
+        if (match && match->num > 0) {
+            const int id = match->command_id[0];
+            // Only a confident, first-choice wake phrase can start capture.
+            // A normal command never runs while listening for the name.
+            if (id == APP_SPEECH_WAKE || id == WAKE_PAIR_ID) {
+                bool conflict = id == APP_SPEECH_WAKE &&
+                    (models->candidate == COMPETING_GREETING || complete_wake(match) == COMPETING_GREETING);
+                event = !conflict && wake_match_score(id, match->prob[0], passive) ? APP_SPEECH_WAKE : 0;
+            } else if (mode == APP_SPEECH_COMMAND && id >= APP_SPEECH_VIDEO && id <= APP_SPEECH_REPEAT) {
+                event = id;
+            }
         }
     }
-    return APP_SPEECH_TIMEOUT;
+    // A MultiNet timeout or unrelated command is not a gap in WakeNet audio.
+    if (passive && !event) reset_command(models);
+    else speech_models_reset(models);
+    return event;
 }

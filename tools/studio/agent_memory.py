@@ -74,8 +74,8 @@ class Preferences:
             # Reject reports, negation and speculative questions. The request
             # itself must start with an explicit verb, optionally after politeness.
             command = "".join(c for c in text if c.isalnum())
-            command = re.sub(r"^(?:小特|请你|请|帮我|麻烦你|麻烦|给我|你|把|现在|我想让你){0,6}", "", command)
-            if not FORGET.match(command) or not self.delete_allowed(slot, prefs, text):
+            command = re.sub(r"^(?:你好小特|小特|请你|请|帮我|麻烦你|麻烦|给我|你|把|现在|我想让你){0,6}", "", command)
+            if not FORGET.match(command) or not self.delete_allowed(slot, prefs, command):
                 return {"error": "需要孩子明确说出要忘记的偏好"}
             self.values = {} if slot == "all" else {k:v for k,v in prefs.items() if k != slot}
         else:

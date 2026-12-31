@@ -25,6 +25,9 @@ enum {
     CAPTURE_PRIORITY = 4,
     READ_RETRY_MS = 50,
     WAKE_HOLDOFF = SPEECH_RATE / 2,
+    WAKE_TAIL = SPEECH_RATE, // Keep quiet syllables and trailing silence.
+    WAKE_FLOOR = 45,
+    WAKE_PRIME = SPEECH_RATE / 2,
 };
 
 typedef struct {
@@ -39,7 +42,7 @@ typedef struct {
     bool online_without_worker;
     speech_echo_t echo;
     unsigned wake_gate;
-    size_t wake_used, holdoff, wake_flush;
+    size_t wake_used, holdoff, wake_flush, wake_tail, primed;
     _Alignas(16) int16_t wake[SPEECH_CAPACITY];
     _Alignas(16) int16_t input[SPEECH_CAPACITY];
 } speech_t;
@@ -114,14 +117,73 @@ static void publish(speech_t *context, unsigned route, int event, unsigned clip)
     context->event(event, route, clip);
 }
 
-// WakeNet has its own contiguous stream. Its chunk size can differ from both
-// MultiNet and the 20 ms recorder. Never join frames across a permission change.
-static bool wake_detected(speech_t *context, size_t count)
+// Skip passive inference in a quiet room. Check variation rather than DC
+// offset. Commands always process the full stream, including silence.
+static bool wake_audio(speech_t *context, size_t count)
 {
-    if (!context->models || !(context->wake_gate & 1u) ||
-        context->wake_gate != speech_wake_gate()) return false;
+    int32_t sum = 0;
+    for (size_t i=0; i<count; ++i) sum += context->wake[i];
+    int32_t mean = sum / (int32_t)count;
+    unsigned level = 0;
+    for (size_t i=0; i<count; ++i) level += abs(context->wake[i] - mean);
+    if (level >= WAKE_FLOOR * count) context->wake_tail = WAKE_TAIL;
+    if (!context->wake_tail) {
+        // Supply the decoder's initial quiet context at the microphone rate.
+        // Do this only once after a reset. Do not publish from quiet frames.
+        if (context->primed < WAKE_PRIME) {
+            speech_models_detect(context->models, APP_SPEECH_PASSIVE, context->wake);
+            context->primed += count;
+        }
+        return false;
+    }
+    if (context->wake_tail <= count) {
+        context->wake_tail = 0;
+        context->primed = 0;
+        speech_models_reset(context->models);
+        return false;
+    }
+    context->wake_tail -= count;
+    return true;
+}
+
+static bool local_frame(speech_t *context, int mode, size_t frame, bool allowed)
+{
+    const bool command = mode == APP_SPEECH_COMMAND && !context->local;
+    const bool guard = context->holdoff != 0;
+    if (guard) context->holdoff = context->holdoff > frame ? context->holdoff - frame : 0;
+    if (context->wake_flush) {
+        // Drain six 240-sample DMA buffers after returning to the home screen.
+        context->wake_flush = context->wake_flush > frame ? context->wake_flush - frame : 0;
+        if (!command) return false;
+        allowed = false;
+    }
+    if (allowed) speech_echo_filter(&context->echo, context->wake, frame);
+    if (!command && (!allowed || !wake_audio(context, frame))) return false;
+    int event = speech_models_detect(context->models, command ? APP_SPEECH_COMMAND : APP_SPEECH_PASSIVE,
+                                     context->wake);
+    if (event == APP_SPEECH_WAKE) {
+        if (!allowed || guard || context->wake_gate != speech_wake_gate()) return false;
+        context->holdoff = WAKE_HOLDOFF;
+        return true;
+    }
+    if (command) {
+        context->local = context->online_without_worker && event == APP_SPEECH_RECORD
+                         ? APP_SPEECH_TIMEOUT : event;
+    }
+    return false;
+}
+
+// Recorder blocks can differ in size from the shared MultiNet frame. Only
+// the private input copy is echo filtered. Never modify recordings or ASR.
+static bool wake_detected(speech_t *context, int mode, size_t count)
+{
+    bool allowed = (context->wake_gate & 1u) && context->wake_gate == speech_wake_gate();
+    if (!context->models) {
+        if (mode == APP_SPEECH_COMMAND) context->local = APP_SPEECH_TIMEOUT;
+        return false;
+    }
+    if (!allowed && (mode != APP_SPEECH_COMMAND || context->local)) return false;
     const size_t frame = speech_models_samples(context->models, APP_SPEECH_PASSIVE);
-    bool wake = false;
     for (size_t offset = 0; offset < count;) {
         size_t n = frame - context->wake_used;
         if (n > count - offset) n = count - offset;
@@ -130,24 +192,9 @@ static bool wake_detected(speech_t *context, size_t count)
         offset += n;
         if (context->wake_used < frame) continue;
         context->wake_used = 0;
-        if (context->wake_flush) {
-            // S31 WakeNet9 cannot safely call clean(). Advance it with silence
-            // while the six 240-sample I2S receive buffers drain.
-            memset(context->wake, 0, frame * sizeof(int16_t));
-            (void)speech_models_detect(context->models, APP_SPEECH_PASSIVE, context->wake);
-            context->wake_flush = context->wake_flush > frame ? context->wake_flush - frame : 0;
-            continue;
-        }
-        speech_echo_filter(&context->echo, context->wake, frame);
-        int event = speech_models_detect(context->models, APP_SPEECH_PASSIVE, context->wake);
-        if (context->holdoff) {
-            context->holdoff = context->holdoff > frame ? context->holdoff - frame : 0;
-        } else if (event == APP_SPEECH_WAKE) {
-            wake = true;
-            context->holdoff = WAKE_HOLDOFF;
-        }
+        if (local_frame(context, mode, frame, allowed)) return true;
     }
-    return wake && context->wake_gate == speech_wake_gate();
+    return false;
 }
 
 static void process_input(speech_t *context, int mode, unsigned route, size_t count)
@@ -155,33 +202,38 @@ static void process_input(speech_t *context, int mode, unsigned route, size_t co
     if (mode == APP_SPEECH_RECORDING && route == atomic_load(&requested)) {
         context->pcm(context->input, count);
     }
-    if (wake_detected(context, count)) {
+    if (route != atomic_load(&requested)) return;
+    if (wake_detected(context, mode, count)) {
         speech_cloud_cancel(context->cloud);
         publish(context, route, APP_SPEECH_WAKE, 0);
     } else if (mode == APP_SPEECH_COMMAND && route == atomic_load(&requested)) {
         speech_cloud_feed(context->cloud, context->input, count);
-        if (!context->local) {
-            context->local = speech_models_detect(context->models, mode, context->input);
-            if (context->online_without_worker && context->local == APP_SPEECH_RECORD) {
-                context->local = APP_SPEECH_TIMEOUT;
-            }
-        }
         unsigned clip = 0;
         int event = speech_cloud_result(context->cloud, context->local, &clip);
         publish(context, route, event, clip);
     }
 }
 
+static void reset_input(speech_t *context)
+{
+    context->wake_used = 0;
+    context->primed = 0;
+    context->wake_tail = 0;
+    speech_models_reset(context->models);
+}
+
 static void capture_step(speech_t *context)
 {
     const unsigned gate = speech_wake_gate();
+    unsigned route = atomic_load(&requested);
+    if (gate != context->wake_gate || route != context->route) {
+        reset_input(context);
+    }
     if (gate != context->wake_gate) {
-        context->wake_used = 0;
         context->holdoff = 0;
         context->wake_flush = gate & 1u && gate != 1u ? 6u * 240u : 0;
         context->wake_gate = gate;
     }
-    unsigned route = atomic_load(&requested);
     int mode = route & MODE_MASK;
     if (route != context->route) {
         context->route = route;
@@ -191,13 +243,13 @@ static void capture_step(speech_t *context)
         context->online_without_worker = !context->cloud && mode == APP_SPEECH_COMMAND &&
                                          hooks.connected && hooks.connected();
         speech_cloud_begin(context->cloud, route, mode == APP_SPEECH_COMMAND);
-        speech_models_reset(context->models, mode);
     }
     size_t count = speech_models_samples(context->models, mode);
     int bytes = (int)(count * sizeof(context->input[0]));
     int status = esp_codec_dev_read(context->mic, context->input, bytes);
     if (status != ESP_CODEC_DEV_OK) {
         if (!context->read_error) {
+            reset_input(context);
             ESP_LOGE(TAG, "Mic read error %d", status);
         }
         context->read_error = true;

@@ -36,6 +36,35 @@ def links(markdown):
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_mandarin_wake_phrases(self):
+        for guide in (*LANGUAGES.values(), "docs/community.md", "docs/FEATURES.md",
+                      "docs/FEATURES.zh-CN.md", "components/app_hello/README.md"):
+            with self.subTest(guide=guide):
+                page = read(guide)
+                self.assertIn("小特小特", page, guide)
+                self.assertIn("你好小特", page, guide)
+
+    def test_wake_models(self):
+        for guide in ("components/app_speech/README.md", "components/app_speech/README.zh-CN.md"):
+            with self.subTest(guide=guide):
+                page = read(guide)
+                self.assertRegex(page, r"WakeNet9[^\n]*小特小特")
+                self.assertRegex(page, r"MultiNet7[^\n]*你好小特")
+                for model in ("wn9_xiaotexiaote_tts2", "mn7_cn"):
+                    self.assertIn(model, page, guide)
+
+    def test_wake_instructions_distinguish_source_firmware(self):
+        for guide in LANGUAGES.values():
+            with self.subTest(guide=guide):
+                wake = next((line for line in read(guide).splitlines() if "你好小特" in line), "")
+                for phrase in ("`main`", "小特小特", "Xiǎotè Xiǎotè", "Nǐ hǎo Xiǎotè"):
+                    self.assertIn(phrase, wake, guide)
+
+    def test_boot_message_captions_and_greeting_name_xiaote(self):
+        self.assertRegex(read("main/main.c"), r"小特|Xiaote")
+        self.assertIn("小特：", read("components/app_hello/captions/caption.c"))
+        self.assertIn("我是小特。叫叫我，或者点点小熊吧。", read("tools/studio/prompts.py"))
+
     def test_language_switcher(self):
         for name, filename in LANGUAGES.items():
             with self.subTest(filename=filename):

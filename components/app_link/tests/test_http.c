@@ -21,7 +21,7 @@ void link_wifi_stream(bool active)
 static int64_t now;
 static const int16_t samples[5000] = {1, 2, 3, 4, 5};
 static struct fake_client {
-    bool active, credential, post, type, fast, catalog, speak;
+    bool active, credential, post, type, fast, catalog, speak, final;
     int written, got;
     int length, timeout, header_calls, read_calls;
     const char *reply;
@@ -39,7 +39,7 @@ static enum { GOOD, OOM, HEADER, TLS, WRITE, STATUS, LENGTH, BODY, TRUNCATE, SHO
               INVALID, REVOKED, TIMEOUT, CHUNKED,
               POLL_FAIL, NUL_BODY, LATE, OVERWRITE, OVERREAD, STALLED, CANCEL_OPEN,
               CANCEL_WRITE, CANCEL_HEADER, CANCEL_READ, CANCEL_LAST,
-              RETRY_POLL, OVERLAP } mode;
+              RETRY_POLL, OVERLAP, SLOW_PCM, NO_HEADERS, NO_PCM, UPLOAD_GAP } mode;
 bool app_link_online(void) { return connected; }
 const char *link_key_hex(void) { return authorized ? "mock" : ""; }
 int64_t esp_timer_get_time(void) { return now; }
@@ -66,7 +66,7 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t *cf
         ++voice_opens;
         if (mode == OOM) return NULL;
         struct fake_client *h = is_pcm ? &partial : &agent;
-        assert(!h->active && cfg->timeout_ms <= 1200);
+        assert(!h->active && cfg->timeout_ms <= (h==&agent ? 3000 : 1200));
         *h=(struct fake_client){.active=true,.post=true,.reply=is_pcm ? partial_reply : agent_reply,.speak=!strcmp(cfg->path,"/speak")};
         return h;
     }
@@ -87,6 +87,7 @@ int esp_http_client_set_header(esp_http_client_handle_t h, const char *name, con
 {
     if (!strcmp(name,"X-Toy-Final")) {
         assert(h==&partial && !strcmp(value,"1"));
+        h->final=true;
         ++final_headers;
     }
     if (!strcmp(name,"X-Toy-Audio")) { assert(!strcmp(value,"2")); ++audio_headers; }
@@ -118,6 +119,11 @@ int esp_http_client_write(esp_http_client_handle_t h, const char *data, int len)
     if (h->reply) {
         assert(running && h->timeout>0 && len>0 && len<=4096 && h->written+len<=h->length);
         assert(data==(h==&partial ? pcm : json)+h->written);
+        assert(h->timeout<=(h->final ? 800 : 220));
+        if (mode==UPLOAD_GAP && !h->written) {
+            if (h->timeout<670) return 0;
+            now+=670000;
+        }
         if (mode==CANCEL_WRITE) running=false;
         if (mode==OVERWRITE) return len+1;
     } else assert(h->post && data == (char *)samples + h->written && len > 0);
@@ -134,6 +140,10 @@ int64_t esp_http_client_fetch_headers(esp_http_client_handle_t h)
             assert(streaming && client.active);
             assert(link_dialogue_post(DIALOGUE_AGENT,json,2,reply,sizeof reply,now+1200000,active)>0);
             assert(!strcmp(reply,agent_reply) && !agent.active && h->active && streaming && client.active);
+        }
+        if (mode==NO_HEADERS || (mode==SLOW_PCM && h->header_calls++<51)) {
+            now+=h->timeout*1000;
+            return -ESP_ERR_HTTP_EAGAIN;
         }
         if (mode==STALLED) {
             assert(++h->header_calls<=6);
@@ -167,6 +177,10 @@ int esp_http_client_read(esp_http_client_handle_t h, char *dst, int len)
     if (mode == BODY) return -1;
     if (h->reply) {
         assert(running && h->timeout>0 && h->timeout<=220);
+        if (mode==NO_PCM || (mode==SLOW_PCM && ++h->read_calls%6)) {
+            now+=h->timeout*1000;
+            return -ESP_ERR_HTTP_EAGAIN;
+        }
         if (mode==OVERREAD) return len+1;
         if (mode==CANCEL_READ) running=false;
         if ((mode==RETRY_POLL || mode==CANCEL_READ) && !h->read_calls++) {
@@ -489,6 +503,11 @@ static void test_dialogue(void)
     mode=GOOD;
     n=link_dialogue_post(DIALOGUE_FINAL,pcm,2,out,sizeof out,now+1200000,active);
     assert(n==(int)strlen(partial_reply) && final_headers==1);
+    mode=UPLOAD_GAP;
+    before=voice_opens;
+    assert(link_dialogue_post(DIALOGUE_PREVIEW,pcm,4096,out,sizeof out,now+1200000,active)<0);
+    assert(link_dialogue_post(DIALOGUE_FINAL,pcm,4096,out,sizeof out,now+1200000,active)>0);
+    assert(voice_opens==before+2 && final_headers==2 && !partial.active);
     mode=GOOD;
     assert(app_link_open(123) && streaming);
     mode=OVERLAP;
@@ -497,6 +516,35 @@ static void test_dialogue(void)
     assert(streaming && client.active && link_playing());
     app_link_close();
     mode=GOOD;
+}
+
+static void test_speech_progress(void)
+{
+    int opened=voice_opens;
+    agent_reply="okay";
+    volc_output_t out={0};
+    mode=SLOW_PCM;
+    int64_t start=now;
+    assert(link_speak(json,start+30000000,active,&out) && out.bytes==4);
+    assert(now-start>13500000 && voice_opens==++opened && !agent.active);
+    free(out.pcm);
+
+    // Progress cannot renew the hard deadline. Stalls use shorter idle windows.
+    out=(volc_output_t){0};
+    start=now;
+    assert(!link_speak(json,start+14000000,active,&out));
+    assert(now-start==14000000 && voice_opens==++opened && !agent.active);
+    free(out.pcm);
+    out=(volc_output_t){0};
+    mode=NO_HEADERS;
+    start=now;
+    assert(!link_speak(json,start+30000000,active,&out));
+    assert(now-start==12000000 && voice_opens==++opened && !agent.active && !out.pcm);
+    mode=NO_PCM;
+    start=now;
+    assert(!link_speak(json,start+30000000,active,&out));
+    assert(now-start==3000000 && voice_opens==++opened && !agent.active && !out.bytes);
+    free(out.pcm);
 }
 
 static void test_learning(void)
@@ -549,6 +597,7 @@ int main(void)
     return 0;
 #endif
     test_dialogue();
+    test_speech_progress();
     mode=GOOD;
     agent_reply="ab";
     volc_output_t out={0};

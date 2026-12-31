@@ -34,7 +34,9 @@ enum {
     BURST_GAP = SPEECH_RATE / 5,
     PARTIAL_MIN = SPEECH_RATE * 650 / 1000,
     PARTIAL_INTERVAL = SPEECH_RATE * 750 / 1000,
-    WAIT_LIMIT = SPEECH_RATE * 138 / 10,
+    // A blocked predecessor must not keep a stale question queued longer.
+    QUEUE_LIMIT = SPEECH_RATE * 138 / 10,
+    WAIT_LIMIT = SPEECH_RATE * 303 / 10,  // 30 s turn + delivery margin
 };
 
 enum turn_phase { TURN_IDLE, TURN_COLLECTING, TURN_SILENT, TURN_LOST, TURN_QUEUED, TURN_SENT };
@@ -389,7 +391,8 @@ int speech_cloud_result(speech_cloud_t *cloud, int local, unsigned *clip)
     // Reaching this point means real speech was captured. Do not turn a
     // provider failure into an idle timeout, or authorize a local recording.
     int fallback = local && local != APP_SPEECH_TIMEOUT ? local : APP_SPEECH_SERVICE_ERROR;
-    if (cloud->phase == TURN_LOST || cloud->waited >= WAIT_LIMIT ||
+    size_t limit = cloud->phase == TURN_QUEUED ? QUEUE_LIMIT : WAIT_LIMIT;
+    if (cloud->phase == TURN_LOST || cloud->waited >= limit ||
         atomic_load(cloud->requested) != cloud->route) {
         // Bound queueing and HTTP together. Never submit a cancelled turn.
         speech_cloud_cancel(cloud);

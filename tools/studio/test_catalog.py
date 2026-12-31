@@ -170,6 +170,13 @@ class CatalogTest(unittest.TestCase):
                 self.assertEqual(grayscale(stream.read(size))[240*480+240] > 180, expected)
             self.assertFalse(stream.read())
 
+    def test_bear_in_title_is_not_an_address(self):
+        bear = self.add("小熊", "动物")
+        self.add("大象", "动物")
+        for phrase in ("小熊", "我想看小熊", "小特小特，我想看小熊", "你好，小特，播放小熊的视频"):
+            with self.subTest(phrase=phrase):
+                self.assertEqual(self.library.search(phrase)[0]["id"], bear["id"])
+
     def test_save_edit_reopen_and_ranking(self):
         first = self.add("A", "小火车，铁轨，树")
         second = self.add("小火车出发啦", "清晨")

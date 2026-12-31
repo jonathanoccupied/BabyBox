@@ -12,7 +12,9 @@ KINDS = {"video":2, "music":3, "voice":4, "image":23}
 MENUS = {"home":10, "video":22, "music":24, "voice":25, "image":26}
 CONTROLS = {"record":5, "pause":6, "resume":7, "next":8, "previous":9, "home":10, "repeat":11}
 SCREEN_NAMES = ("首页", "视频", "音乐", "留言", "录音", "对话", "通知", "列表")
-INTENT = {5:r"(?:小特|我想要|我想|我要|请|帮我|给我|现在|开始|想|给(?:妈妈|爸爸|奶奶|爷爷))*(?:录音|录制?一?[段个句]?(?:话|音|语音|留言|声音)|留言|留个言|留一?[句段]话)(?:吧|呀|啦)?",
+# A greeting is not part of the requested title or a child's preference.
+ADDRESS_PREFIX = re.compile(r"^\s*(?:你好[\s，,、]*小特|小特(?:[\s，,、]*小特)?)[\s，,、]*")
+INTENT = {5:r"(?:你好小特|小特|我想要|我想|我要|请|帮我|给我|现在|开始|想|给(?:妈妈|爸爸|奶奶|爷爷))*(?:录音|录制?一?[段个句]?(?:话|音|语音|留言|声音)|留言|留个言|留一?[句段]话)(?:吧|呀|啦)?",
           6:r"暂停|停一停|停一下|停下|停止|先停|别播了|停播|别放了|^停$",
           7:r"继续|接着|接下去|恢复|再播放",
           8:r"(?:下|换)(?:一)?[个部首张集条段]|换换|跳过|换歌|^下一个$", 9:r"(?:上|前)(?:一)?[个部首张集条段]",
@@ -126,7 +128,7 @@ class Action:
 
 # A model search is also a playback request only for an explicit video command.
 # Query/list questions and other media types must never start the player.
-WATCH = re.compile(r"^(?:小特|请|帮我|给我|麻烦|我|想|要|再|还|现在|一起|随便|随机)*(?:播放|放|播|看看|看|来一段|来一个|来个)")
+WATCH = re.compile(r"^(?:你好小特|小特|请|帮我|给我|麻烦|我|想|要|再|还|现在|一起|随便|随机)*(?:播放|放|播|看看|看|来一段|来一个|来个)")
 BROWSE_ONLY = re.compile(r"菜单|列表|清单|目录|什么|哪些|有几|哪部|哪个|搜[索一]|推荐|介绍|如果|假如|要是|不看|不放|不播|照片|图片|音乐|歌曲|留言|录音|语音")
 VIDEO_NUMBER = re.compile(r"第("+NUMBER+r")(?:个|段|部|条|集)")
 VIDEO_FILLER = re.compile(r"随便|随机|任意|给我|一下|视频|短片|电影|[一挑选看播放来个段部条吧呀啊啦呢的]")
@@ -168,7 +170,7 @@ class ToolSet:
         self.library = catalog
         self.prefs = Preferences(catalog.root,owner)
         self.request = request
-        self.text = request["text"]
+        self.text = ADDRESS_PREFIX.sub("", request["text"])
         self.words = compact(self.text)
         self.offered = offered
 

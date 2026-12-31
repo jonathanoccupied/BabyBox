@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { UNAVAILABLE=29, FINAL_ASR_US=6000000 };
+enum { UNAVAILABLE=29, FINAL_ASR_US=9000000 };
 static atomic_uint screen_id, current_id, generation;
 
 void app_link_set_device_state(unsigned screen,unsigned clip)
@@ -114,7 +114,7 @@ static cJSON *parse_flat(char *result,int n,size_t capacity)
 }
 
 // Transcribe the complete, trimmed utterance over the LAN. A preview is never
-// promoted to a final result. Leave 500 ms beyond Studio's local decoder
+// promoted to a final result. Leave one second beyond Studio's decoder
 // window for the TLS handshake and response, bounded by the original turn.
 asr_result_t agent_transcribe_result(const int16_t *pcm,size_t count,int64_t end,
                                      bool (*active)(void),char *dst,size_t capacity)

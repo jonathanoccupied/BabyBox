@@ -72,7 +72,7 @@ static bool read_levels(const char *path)
     for (unsigned i=0; i<=REPLY_COUNT && ok; ++i) {
         unsigned n, listen, think;
         ok=fscanf(input,"%u%u%u",&n,&listen,&think)==3 && n && n<=MAX_SAMPLES &&
-           listen<=5000 && think<=13500;
+           listen<=5000 && think<=30000;
         if (!ok) break;
         pc.voice[i].milliseconds=n*LEVEL_MS;
         pc.voice[i].listen=listen;
@@ -191,7 +191,7 @@ bool port_audio(unsigned clip,app_link_audio_t *out)
 {
     static const char *const titles[]={"清晨的小火车","摇篮里的月亮","彩虹小步舞曲","一起去郊游",
         "夏日风铃","云朵的旅行","晚安，星星"};
-    static const char *const words[]={"今天的风好温柔呀。","宝贝，记得多喝水。","小熊今天认识了新朋友。","",
+    static const char *const words[]={"今天的风好温柔呀。","宝贝，记得多喝水。","小特今天认识了新朋友。","",
         "我想和你一起去看海。","我们回来啦！","晚上见，等你回家。"};
     static const char *const formats[]={"MP3","FLAC","WAV","M4A"};
     bool local=clip>=RECORDING_BASE;

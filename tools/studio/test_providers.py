@@ -56,6 +56,18 @@ class ProviderTests(unittest.TestCase):
             with patch.dict(os.environ, {name:"invalid"}), self.assertRaises(ValueError):
                 (ai_provider if name.endswith("PROVIDER") else asr_provider)(self.private)
 
+    def test_slow_connection_stays_inside_the_turn_budget(self):
+        from agent import ChatModel, MAX_SECONDS
+        (self.private/"deepseek").write_text("fixture")
+        chat = ChatModel(self.private)
+        self.assertEqual(MAX_SECONDS, 12)
+        chat.respond([], monotonic()+MAX_SECONDS)
+        timeout = self.post.call_args.kwargs["timeout"]
+        self.assertGreater(timeout.connect_timeout, 2)
+        self.assertLessEqual(timeout.total, MAX_SECONDS)
+        chat.respond([], monotonic()+.5)
+        self.assertLessEqual(self.post.call_args.kwargs["timeout"].connect_timeout, .5)
+
     def test_transport_dialects_and_key_isolation(self):
         for name, endpoint, model in (
             ("deepseek","https://api.deepseek.com/chat/completions","deepseek-flash"),

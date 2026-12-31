@@ -79,7 +79,7 @@ python3 babybox.py --lan LAN_IP --offline-voice --firmware-header
 
 | Activity | How it works |
 | --- | --- |
-| Talk to the bear | On the home screen, tap the bear or say **小特小特**. Try the fixed command “听歌” (play music). With the assistant configured, say “打开相册” (open the album), request a song or video by topic, set the volume or ask a question. |
+| Talk to the bear | Tap the bear, Xiaote, on the home screen. With firmware built from `main`, you can also say **小特小特** (*Xiǎotè Xiǎotè*) or **你好小特** (*Nǐ hǎo Xiǎotè*) in Mandarin. Voice wake-up works only on the home screen. Wait for Xiaote to greet you before asking. Try the fixed command “听歌” (play music). With the assistant configured, say “打开相册” (open the album), request a song or video by topic, set the volume or ask a question. |
 | Remember a favorite | Try “记住我最喜欢蓝色” (remember that I like blue best). The assistant can recall, update and forget five kinds of preferences shared by one device. It can also reuse up to three exchanges within 90 seconds in the same session. |
 | Watch a video | Open the TV, pick a thumbnail, tap the center to pause or resume and swipe up or down to change videos. |
 | Listen and browse photos | Tap the headphones for music and stories. Playback can continue while browsing the photo album. Swipe sideways between media categories. The standalone box includes a train sound. The family library starts empty. |

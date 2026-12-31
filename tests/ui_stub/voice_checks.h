@@ -79,13 +79,15 @@ static void test_speech_timeout(void)
     assert(app_hello_create(&now,&ui)==ESP_GSP_OK);
     tick(40); tap(240,240); tick(400); done();
     thinking=true;
-    tick(15510);
+    tick(19510);
     assert(state.mic==COMMAND);
-    tick(4000);
+    tick(16490);
     assert(state.screen==ASK && state.fx==SAY && !strcmp(state.prompt,"missing"));
     thinking=false; done();
     assert(state.mic==COMMAND);
     preparing=true; tick(19510);
+    assert(state.mic==COMMAND);
+    tick(16490);
     assert(state.fx==SAY && !strcmp(state.prompt,"missing"));
     preparing=false; done();
     assert(state.screen==HOUSE && state.fx==STOP && state.mic==PASSIVE);
@@ -93,6 +95,9 @@ static void test_speech_timeout(void)
     tick(19510); tick(19510);
     assert(effects==count);
     tap(240,240); tick(400); done();
+    tick(19510); // No evidence of an active network job.
+    assert(state.fx==SAY && !strcmp(state.prompt,"missing"));
+    done();
     input=(input_t){.action=TIMEOUT};
     tick(10);
     assert(state.screen==HOUSE && state.fx==STOP && state.mic==PASSIVE);

@@ -23,7 +23,7 @@ The device and Studio display Simplified Chinese. The lessons, speech recognitio
 
 ### Talk to the bear
 
-On the home screen, tap the bear or say **小特小特** (*xiǎo tè, xiǎo tè*). Use one short request at a time. The standalone box recognizes a fixed set of phrases. Natural language and general questions require the configured assistant.
+Tap Xiaote, the bear on the home screen. With firmware built from `main`, you can also say **小特小特** (*Xiǎotè Xiǎotè*) or **你好小特** (*Nǐ hǎo Xiǎotè*) in Mandarin. Both phrases work only on the home screen. The device checks them locally without saving or uploading the wake audio. Wait for Xiaote to greet you before speaking. Use one short request at a time. The standalone box recognizes a fixed set of phrases. Natural language and general questions require the configured assistant.
 
 | Try saying | What it means | What happens |
 | --- | --- | --- |
