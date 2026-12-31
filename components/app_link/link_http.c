@@ -66,7 +66,7 @@ static void release(esp_http_client_handle_t h)
 typedef struct { const char *host, *server_name, *cert; int port; } target_t;
 
 static esp_http_client_handle_t request(const target_t *site,const char *path,int bytes,
-                                        const char *mime,int timeout_ms)
+                                        const char *mime,int timeout_ms,bool final_asr)
 {
     if (!site->host || !app_link_online() || !link_key_hex()[0]) return NULL;
     const esp_http_client_config_t cfg={
@@ -82,6 +82,7 @@ static esp_http_client_handle_t request(const target_t *site,const char *path,in
               (site->port==8844 && esp_http_client_set_header(h,"X-Toy-Catalog","2")!=ESP_OK) ||
               (!bytes && site->port==8844 && (!strncmp(path,"/audio/",7) || !strncmp(path,"/recordings/",12)) &&
                esp_http_client_set_header(h,"X-Toy-Audio","2")!=ESP_OK) ||
+              (final_asr && esp_http_client_set_header(h,"X-Toy-Final","1")!=ESP_OK) ||
               (mime && esp_http_client_set_header(h,"Content-Type",mime)!=ESP_OK) ||
               esp_http_client_open(h,bytes)!=ESP_OK)) {
         release(h);
@@ -98,7 +99,7 @@ static const target_t studio={0};
 
 static esp_http_client_handle_t begin(const target_t *site,const char *path)
 {
-    return request(site,path,0,NULL,OPEN_MS);
+    return request(site,path,0,NULL,OPEN_MS,false);
 }
 
 #ifndef STUDIO_AGENT
@@ -177,18 +178,20 @@ static int read_dialogue(const dialogue_t *d,char *out,size_t capacity,int *resp
     return esp_http_client_is_complete_data_received(d->client) ? used : -1;
 }
 
-int link_dialogue_post(bool partial,const void *body,size_t len,char *out,size_t capacity,
+int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *out,size_t capacity,
                        int64_t deadline,bool (*active)(void))
 {
     if (!out || !capacity) return -1;
     out[0]=0;
+    bool partial=kind==DIALOGUE_PREVIEW || kind==DIALOGUE_FINAL;
+    if (!partial && kind!=DIALOGUE_AGENT) return -1;
     if (capacity<2 || !body || !len || !link_agent_enabled() ||
         (partial ? len>PARTIAL_BYTES || len%2 : len>AGENT_BYTES)) return -1;
     dialogue_t d={.deadline=deadline,.active=active};
     int ms=remaining_ms(&d,OPEN_MS);
     if (!ms) return -1;
     d.client=request(&studio,partial ? "/partial" : "/agent",(int)len,
-                     partial ? "application/octet-stream" : "application/json",ms);
+                     partial ? "application/octet-stream" : "application/json",ms,kind==DIALOGUE_FINAL);
     if (!d.client) return -1;
     int n=send_dialogue(&d,body,len) ? read_dialogue(&d,out,capacity,NULL) : -1;
     release(d.client);
@@ -239,7 +242,7 @@ bool link_speak(const char *text,int64_t deadline,bool (*active)(void),volc_outp
     if (!ms) return false;
     // Plain UTF-8 is the complete body. Do not interpolate user text into JSON.
     int n=(int)strlen(text);
-    d.client=request(&studio,"/speak",n,"text/plain",ms);
+    d.client=request(&studio,"/speak",n,"text/plain",ms,false);
     if (!d.client) return false;
     bool ok=send_dialogue(&d,text,n) && read_speech(&d,out);
     release(d.client);
@@ -254,7 +257,7 @@ int link_upload_learning(const char *body, size_t bytes)
 {
     if (!body || !bytes || bytes > 512 || link_playing()) return LEARN_RETRY;
     dialogue_t d = {.deadline = esp_timer_get_time() + 5000000, .active = idle_transfer};
-    d.client = request(&studio, "/learn/result", (int)bytes, "application/json", OPEN_MS);
+    d.client = request(&studio, "/learn/result", (int)bytes, "application/json", OPEN_MS,false);
     if (!d.client) return LEARN_RETRY;
     char reply[3];
     int status = 0;
@@ -296,7 +299,7 @@ bool link_upload_recording(const char *id,const void *pcm,size_t bytes)
         !pcm || !bytes || bytes>640000 || bytes%2 || link_playing()) return false;
     char path[48]="/recordings/";
     memcpy(path+12,id,33);
-    esp_http_client_handle_t h=request(&studio,path,(int)bytes,"application/octet-stream",OPEN_MS);
+    esp_http_client_handle_t h=request(&studio,path,(int)bytes,"application/octet-stream",OPEN_MS,false);
     if (!h) return false;
     bool ok=send_message(h,pcm,bytes);
     release(h);

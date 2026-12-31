@@ -7,6 +7,7 @@
 #include <string.h>
 static const char *response;
 static bool live=true, cancel_read;
+static int64_t asr_deadline;
 static bool valid(void) { return live; }
 int64_t esp_timer_get_time(void) { return 120000000; }
 void esp_fill_random(void *dst,size_t n) { memset(dst,0x12,n); }
@@ -19,16 +20,17 @@ unsigned app_link_items(unsigned kind,unsigned *ids,unsigned limit)
     ids[0]=kind+100;
     return 1;
 }
-int link_dialogue_post(bool partial,const void *body,size_t len,char *out,size_t capacity,
+int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *out,size_t capacity,
                        int64_t deadline,bool (*active)(void))
 {
-    if (partial) {
-        assert(len==4 && deadline<=122600000 && active());
+    if (kind==DIALOGUE_FINAL) {
+        assert(len==4 && active());
+        asr_deadline=deadline;
         if (cancel_read) live=false;
         if (!response) return -1;
         return snprintf(out,capacity,"%s",response);
     }
-    assert(!partial && deadline==121000000 && active() && len==strlen(body));
+    assert(kind==DIALOGUE_AGENT && deadline==121000000 && active() && len==strlen(body));
     cJSON *request=cJSON_Parse(body);
     assert(request && cJSON_GetArraySize(request)==8);
     assert(!strcmp(cJSON_GetObjectItem(request,"session")->valuestring,"121212120000000a"));
@@ -110,6 +112,9 @@ int main(void)
     }
     response="{\"text\":\"好\"}";
     assert(agent_transcribe_result(pcm,2,123000000,valid,text,sizeof text)==ASR_TEXT);
+    assert(asr_deadline==123000000);
+    assert(agent_transcribe_result(pcm,2,133500000,valid,text,sizeof text)==ASR_TEXT);
+    assert(asr_deadline==126000000);
     assert(agent_transcribe_result(pcm,2,121000000,valid,NULL,sizeof text)==ASR_FAILED);
     assert(agent_transcribe_result(pcm,2,121000000,valid,text,0)==ASR_FAILED);
     assert(agent_transcribe_result(NULL,2,121000000,valid,text,sizeof text)==ASR_FAILED);

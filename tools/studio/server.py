@@ -239,8 +239,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400)
         if not self.app.allow(self.owner(), "partial", 96):
             return self.reply(429)
-        deadline = monotonic() + voice.PARTIAL_SECONDS
-        self.connection.settimeout(voice.PARTIAL_SECONDS)
+        final = self.headers.get_all("X-Toy-Final", [])
+        if final and final != ["1"]:
+            return self.reply(400)
+        # Only the complete utterance can wait for a slower offline decoder.
+        # The upload still has the same short deadline as a caption preview.
+        started = monotonic()
+        deadline = started + voice.PARTIAL_SECONDS
         samples = bytearray()
         while len(samples) < self.size:
             remaining = deadline - monotonic()
@@ -251,8 +256,12 @@ class Handler(BaseHTTPRequestHandler):
             if not block:
                 return self.reply(400)
             samples.extend(block)
+        if monotonic() >= deadline:
+            return self.reply(408)
         if not self.authorized():
             return self.reply(403)
+        if final and asr_provider(self.app.private) == "vosk":
+            deadline = started + voice.LOCAL_FINAL_SECONDS
         text = self.app.captions.transcribe(bytes(samples), deadline)
         if not self.authorized():
             return self.reply(403)

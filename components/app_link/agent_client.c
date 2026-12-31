@@ -15,7 +15,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { UNAVAILABLE=29 };
+enum { UNAVAILABLE=29, FINAL_ASR_US=6000000 };
 static atomic_uint screen_id, current_id, generation;
 
 void app_link_set_device_state(unsigned screen,unsigned clip)
@@ -114,17 +114,18 @@ static cJSON *parse_flat(char *result,int n,size_t capacity)
 }
 
 // Transcribe the complete, trimmed utterance over the LAN. A preview is never
-// promoted to a final result. The caller can retry via the device speech API.
+// promoted to a final result. Leave 500 ms beyond Studio's local decoder
+// window for the TLS handshake and response, bounded by the original turn.
 asr_result_t agent_transcribe_result(const int16_t *pcm,size_t count,int64_t end,
                                      bool (*active)(void),char *dst,size_t capacity)
 {
     if (!dst || !capacity) return ASR_FAILED;
     *dst=0;
     if (!pcm || !count || count>80000 || !active || !active()) return ASR_FAILED;
-    int64_t limit=esp_timer_get_time()+2600000;
+    int64_t limit=esp_timer_get_time()+FINAL_ASR_US;
     if (limit>end) limit=end;
     char result[1024];
-    int n=link_dialogue_post(true,pcm,count*sizeof(*pcm),result,sizeof result,limit,active);
+    int n=link_dialogue_post(DIALOGUE_FINAL,pcm,count*sizeof(*pcm),result,sizeof result,limit,active);
     cJSON *obj=parse_flat(result,n,sizeof result);
     char *s=cJSON_GetStringValue(cJSON_GetObjectItemCaseSensitive(obj,"text"));
     asr_result_t status=cJSON_GetArraySize(obj)==1 && active()
@@ -151,7 +152,7 @@ int agent_turn(const char *text,unsigned session,int64_t deadline,bool (*active)
     if (!body) return UNAVAILABLE;
     char result[1280];
     size_t size=strlen(body);
-    int n=link_dialogue_post(false,body,size,result,sizeof result,deadline,active);
+    int n=link_dialogue_post(DIALOGUE_AGENT,body,size,result,sizeof result,deadline,active);
     mbedtls_platform_zeroize(body,size);
     cJSON_free(body);
     int action=UNAVAILABLE;

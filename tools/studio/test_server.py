@@ -245,6 +245,49 @@ class Endpoints(unittest.TestCase):
         recognize.side_effect = ValueError("upstream error")
         self.call("POST", "/partial", headers, b"ab", 503)
 
+    def test_final_decoder_never_extends_an_expired_upload(self):
+        self.http.is_toy = True
+        headers = {**self.toy, "Content-Type":"application/octet-stream", "X-Toy-Final":"1"}
+        with patch("server.monotonic", side_effect=[100, 100, 102.5]), \
+             patch.object(self.app, "allow", return_value=True), \
+             patch.dict("os.environ", BABYBOX_ASR="vosk"), \
+             patch.object(self.app.captions, "transcribe", return_value="迟到") as decode:
+            self.call("POST", "/partial", headers, b"ab", 408)
+            decode.assert_not_called()
+
+    def test_reject_duplicate_final_markers(self):
+        self.http.is_toy = True
+        with closing(HTTPConnection(*self.addr, timeout=4)) as client:
+            client.putrequest("POST", "/partial")
+            client.putheader("X-Toy-Key", self.key)
+            client.putheader("Content-Type", "application/octet-stream")
+            client.putheader("Content-Length", "2")
+            client.putheader("X-Toy-Final", "1")
+            client.putheader("X-Toy-Final", "1")
+            client.endheaders(b"ab")
+            self.assertEqual(client.getresponse().status, 400)
+
+    def test_only_final_local_speech_can_take_longer_than_a_preview(self):
+        self.http.is_toy = True
+        headers = {**self.toy, "Content-Type":"application/octet-stream"}
+        final = {**headers, "X-Toy-Final":"1"}
+
+        def slow_decoder(pcm, deadline):
+            return "天空" if deadline >= 103.36 else None
+
+        with patch("server.monotonic", return_value=100), \
+             patch.object(self.app.captions, "transcribe", side_effect=slow_decoder) as decode, \
+             patch.dict("os.environ", BABYBOX_ASR="vosk") as env:
+            self.call("POST", "/partial", headers, b"ab", 503)
+            self.assertEqual(decode.call_args.args[1], 102.4)
+            out = self.call("POST", "/partial", final, b"ab")
+            self.assertEqual(json.loads(out), {"text":"天空"})
+            self.assertEqual(decode.call_args.args[1], 105.5)
+            self.call("POST", "/partial", {**headers, "X-Toy-Final":"no"}, b"ab", 400)
+            env["BABYBOX_ASR"] = "doubao"
+            self.call("POST", "/partial", final, b"ab", 503)
+            self.assertEqual(decode.call_args.args[1], 102.4)
+
     @patch("server.voice.recognize", return_value="字幕")
     def test_partial_request_boundaries(self, recognize):
         headers = {**self.toy, "Content-Type":"application/octet-stream"}

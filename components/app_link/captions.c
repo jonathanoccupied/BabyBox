@@ -178,7 +178,7 @@ static void worker(void *arg)
         if (active()) {
             char reply[MAX_TEXT+1]={0};
             int64_t deadline=esp_timer_get_time()+PREVIEW_US;
-            int got=link_dialogue_post(true,preview.pcm,preview.bytes,reply,sizeof reply,deadline,active);
+            int got=link_dialogue_post(DIALOGUE_PREVIEW,preview.pcm,preview.bytes,reply,sizeof reply,deadline,active);
             if (got>0 && got<=MAX_TEXT && active()) accept_reply(reply,(size_t)got,deadline);
             mbedtls_platform_zeroize(reply,sizeof reply);
         }

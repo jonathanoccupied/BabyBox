@@ -138,6 +138,7 @@ def recognize(samples, *, session=None, deadline=None):
     return res.json()["result"]["text"][:256]
 
 PARTIAL_SECONDS = 2.4
+LOCAL_FINAL_SECONDS = 5.5
 
 
 class PartialASR:

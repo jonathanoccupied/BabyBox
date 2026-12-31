@@ -10,7 +10,8 @@
 bool link_speak(const char *text,int64_t deadline,bool (*active)(void),volc_output_t *out);
 
 bool link_agent_enabled(void);
-int link_dialogue_post(bool partial,const void *body,size_t len,char *out,size_t capacity,
+typedef enum { DIALOGUE_AGENT, DIALOGUE_PREVIEW, DIALOGUE_FINAL } dialogue_kind_t;
+int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *out,size_t capacity,
                        int64_t deadline,bool (*active)(void));
 void captions_start(void);
 void caption_set(const char *text);

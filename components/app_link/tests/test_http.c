@@ -82,9 +82,13 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t *cf
     } else assert(!cfg->event_handler);
     return &client;
 }
-static unsigned audio_headers;
+static unsigned audio_headers, final_headers;
 int esp_http_client_set_header(esp_http_client_handle_t h, const char *name, const char *value)
 {
+    if (!strcmp(name,"X-Toy-Final")) {
+        assert(h==&partial && !strcmp(value,"1"));
+        ++final_headers;
+    }
     if (!strcmp(name,"X-Toy-Audio")) { assert(!strcmp(value,"2")); ++audio_headers; }
     if (!strcmp(name, "X-Toy-Key")) h->credential = !strcmp(value, "mock");
     if (!strcmp(name, "X-Toy-Catalog")) h->catalog = !strcmp(value, "2");
@@ -128,7 +132,7 @@ int64_t esp_http_client_fetch_headers(esp_http_client_handle_t h)
         if (mode==OVERLAP && h==&partial) {
             char reply[64];
             assert(streaming && client.active);
-            assert(link_dialogue_post(false,json,2,reply,sizeof reply,now+1200000,active)>0);
+            assert(link_dialogue_post(DIALOGUE_AGENT,json,2,reply,sizeof reply,now+1200000,active)>0);
             assert(!strcmp(reply,agent_reply) && !agent.active && h->active && streaming && client.active);
         }
         if (mode==STALLED) {
@@ -438,23 +442,23 @@ static void test_dialogue_inputs(void)
 {
     char out[64]="stale";
     assert(link_agent_enabled());
-    assert(link_dialogue_post(true,NULL,2,out,sizeof out,now+1200000,active)<=0 && !*out);
-    assert(link_dialogue_post(true,pcm,0,out,sizeof out,now+1200000,active)<=0);
-    assert(link_dialogue_post(true,pcm,3,out,sizeof out,now+1200000,active)<=0);
-    assert(link_dialogue_post(true,pcm,160002,out,sizeof out,now+1200000,active)<=0);
-    assert(link_dialogue_post(false,json,4097,out,sizeof out,now+1200000,active)<=0);
-    assert(link_dialogue_post(false,json,2,NULL,5,now+1200000,active)<=0);
-    assert(link_dialogue_post(false,json,2,out,0,now+1200000,active)<=0);
-    assert(link_dialogue_post(false,json,2,out,1,now+1200000,active)<=0 && !*out);
-    assert(link_dialogue_post(false,json,2,out,sizeof out,INT64_MIN,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_PREVIEW,NULL,2,out,sizeof out,now+1200000,active)<=0 && !*out);
+    assert(link_dialogue_post(DIALOGUE_PREVIEW,pcm,0,out,sizeof out,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_PREVIEW,pcm,3,out,sizeof out,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_PREVIEW,pcm,160002,out,sizeof out,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,4097,out,sizeof out,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,NULL,5,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,out,0,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,out,1,now+1200000,active)<=0 && !*out);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,out,sizeof out,INT64_MIN,active)<=0);
     running=false;
-    assert(link_dialogue_post(false,json,2,out,sizeof out,now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,out,sizeof out,now+1200000,active)<=0);
     running=true;
     authorized=false;
-    assert(!link_agent_enabled() && link_dialogue_post(true,pcm,2,out,sizeof out,now+1200000,active)<=0);
+    assert(!link_agent_enabled() && link_dialogue_post(DIALOGUE_PREVIEW,pcm,2,out,sizeof out,now+1200000,active)<=0);
     authorized=true;
     connected=false;
-    assert(link_agent_enabled() && link_dialogue_post(true,pcm,2,out,sizeof out,now+1200000,active)<=0);
+    assert(link_agent_enabled() && link_dialogue_post(DIALOGUE_PREVIEW,pcm,2,out,sizeof out,now+1200000,active)<=0);
     connected=true;
     assert(!voice_opens);
 }
@@ -463,28 +467,32 @@ static void test_dialogue(void)
 {
     test_dialogue_inputs();
     char out[64];
-    int n=link_dialogue_post(false,json,sizeof json,out,strlen(agent_reply)+1,now+1200000,NULL);
+    int n=link_dialogue_post(DIALOGUE_AGENT,json,sizeof json,out,strlen(agent_reply)+1,now+1200000,NULL);
     assert(n==(int)strlen(agent_reply) && !strcmp(out,agent_reply) && !agent.active);
-    assert(link_dialogue_post(false,json,2,out,strlen(agent_reply),now+1200000,active)<=0);
+    assert(link_dialogue_post(DIALOGUE_AGENT,json,2,out,strlen(agent_reply),now+1200000,active)<=0);
     assert(!*out && !agent.active);
     for (mode=OOM;mode<=CANCEL_LAST;mode++) {
         strcpy(out,"stale");
         int before=voice_opens;
         int64_t started=now;
-        assert(link_dialogue_post(true,pcm,sizeof pcm,out,sizeof out,now+1200000,active)<=0);
+        assert(link_dialogue_post(DIALOGUE_PREVIEW,pcm,sizeof pcm,out,sizeof out,now+1200000,active)<=0);
         assert(!partial.active && !*out && voice_opens==before+1);
         if (mode==STALLED) assert(now-started==1200000 && partial.header_calls==6);
         running=true;
     }
     mode=RETRY_POLL;
     int before=voice_opens;
-    n=link_dialogue_post(true,pcm,sizeof pcm,out,sizeof out,now+1200000,active);
+    n=link_dialogue_post(DIALOGUE_PREVIEW,pcm,sizeof pcm,out,sizeof out,now+1200000,active);
     assert(n==(int)strlen(partial_reply) && !strcmp(out,partial_reply));
     assert(voice_opens==before+1 && partial.header_calls==2 && partial.read_calls>1);
+    assert(!final_headers);
+    mode=GOOD;
+    n=link_dialogue_post(DIALOGUE_FINAL,pcm,2,out,sizeof out,now+1200000,active);
+    assert(n==(int)strlen(partial_reply) && final_headers==1);
     mode=GOOD;
     assert(app_link_open(123) && streaming);
     mode=OVERLAP;
-    n=link_dialogue_post(true,pcm,2,out,sizeof out,now+1200000,active);
+    n=link_dialogue_post(DIALOGUE_PREVIEW,pcm,2,out,sizeof out,now+1200000,active);
     assert(n==(int)strlen(partial_reply) && !strcmp(out,partial_reply) && !partial.active);
     assert(streaming && client.active && link_playing());
     app_link_close();

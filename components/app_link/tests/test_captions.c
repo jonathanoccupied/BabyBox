@@ -63,11 +63,11 @@ static unsigned expect(const char *text)
     return revision;
 }
 
-int link_dialogue_post(bool partial,const void *body,size_t len,char *out,size_t capacity,
+int link_dialogue_post(dialogue_kind_t kind,const void *body,size_t len,char *out,size_t capacity,
                        int64_t deadline,bool (*active)(void))
 {
     posts++;
-    assert(partial && body==slot && len==2*expected && active());
+    assert(kind==DIALOGUE_PREVIEW && body==slot && len==2*expected && active());
     assert(slot[0]==7 && slot[expected-1]==9);
     assert(deadline>now && deadline-now<=2500000);
     // Schedule cancellation or a new route during the request. A late success
