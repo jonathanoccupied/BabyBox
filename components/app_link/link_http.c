@@ -360,7 +360,8 @@ int link_card_download(const char *path,void *dst,size_t capacity)
 int link_download(const char *path,void *dst,size_t capacity)
 {
     if (!path || !dst || !capacity ||
-        (strcmp(path,"/sync") && strncmp(path,"/sync/",6) && strcmp(path,"/learn/deck"))) return -1;
+        (strcmp(path,"/sync") && strncmp(path,"/sync/",6) && strcmp(path,"/learn/deck") &&
+         strcmp(path,"/recordings/permission"))) return -1;
     return download(&studio,path,dst,capacity,NULL);
 }
 

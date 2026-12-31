@@ -114,6 +114,31 @@ def lab_audio(path, extra=None):
     return data
 
 
+def check_hints(data):
+    return check_bank(data, b"LH01", 41, 410000)
+
+
+def check_story(data):
+    return check_bank(data, b"ST01", 13, 196000)
+
+
+def check_bank(data, magic, count, budget):
+    if not data.startswith(magic) or len(data) > budget:
+        raise ValueError("invalid speech bank header or size")
+    cursor = 4
+    for index in range(count):
+        size = int.from_bytes(data[cursor:cursor+2], "little")
+        end = cursor + 2 + size
+        if not 400 <= size <= 16000 or end+4 > len(data):
+            raise ValueError(f"invalid speech clip length at {index}")
+        if zlib.crc32(data[cursor:end]) != int.from_bytes(data[end:end+4], "little"):
+            raise ValueError(f"invalid speech clip checksum at {index}")
+        cursor = end + 4
+    if cursor != len(data):
+        raise ValueError("unexpected speech bank suffix")
+    return data
+
+
 def assemble(args):
     tracks = list(sources(args.media))
     reading = args.media / "reading.bin"
@@ -124,6 +149,23 @@ def assemble(args):
         if not lab.resolve().is_relative_to(args.media.resolve()):
             raise ValueError("invalid lab audio path")
         tracks.append((7, lab, b"lab"))
+    hints = args.media / "hints.bin"
+    if hints.is_file():
+        if not hints.resolve().is_relative_to(args.media.resolve()):
+            raise ValueError("invalid hint bank path")
+        tracks.append((8, hints, b"hints"))
+    story = args.media / "story.bin"
+    if story.is_file():
+        if not story.resolve().is_relative_to(args.media.resolve()):
+            raise ValueError("invalid story bank path")
+        tracks.append((11, story, b"story"))
+    explore = args.media / "explore.bin"
+    if explore.is_file():
+        if not explore.resolve().is_relative_to(args.media.resolve()):
+            raise ValueError("invalid exploration pack path")
+        tracks.append((10, explore, b"explore"))
+    if args.atlas:
+        tracks.append((9, args.atlas, b"pictures"))
     if args.font:
         tracks.append((5, args.font, b"zh24"))
     if not 1 <= len(tracks) <= MAX_TRACKS:
@@ -140,7 +182,21 @@ def assemble(args):
         # Decode just enough extra material to reject oversized inputs rather than truncating silently.
         limit = min(args.clip_seconds, free / (SAMPLE_RATE * 2) + 1)
         try:
-            if kind == 7:
+            if kind == 9:
+                raw = path.read_bytes()
+                if not 0 < len(raw) <= 512*1024:
+                    raise ValueError("invalid picture atlas size")
+                block = zlib.compress(raw, 9)
+            elif kind == 10:
+                block = path.read_bytes()
+                if (not 8 < len(block) <= 512*1024 or
+                        not block.startswith(struct.pack("<4sI", b"HZ01", 12))):
+                    raise ValueError("invalid exploration deck")
+            elif kind == 11:
+                block = check_story(path.read_bytes())
+            elif kind == 8:
+                block = check_hints(path.read_bytes())
+            elif kind == 7:
                 block = lab_audio(path, args.lab_extra)
             elif kind == 6:
                 block = path.read_bytes()
@@ -185,6 +241,7 @@ def save(output, blob):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", type=Path)
+    parser.add_argument("--atlas", type=Path, help="Native reading picture atlas")
     parser.add_argument("--lab-extra", type=Path, help="Local ADPCM alternates for welcome, bell and balance")
     parser.add_argument("--media", type=Path, default=PROJECT / "media")
     parser.add_argument("--output", type=Path, required=True)

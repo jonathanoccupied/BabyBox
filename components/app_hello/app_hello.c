@@ -247,7 +247,7 @@ static void invalidate(struct app_hello *c)
 void redraw_activity(struct app_hello *c)
 {
     if (c->settings.visible) settings_draw(&c->settings,c->pixels,&c->caption);
-    else if (c->state.screen==LABORATORY) activity_lab(c,false);
+    else if (c->state.screen==LABORATORY) activity_lab(c,IGNORE);
     else if (c->state.screen==LESSON) lesson_draw(&c->lesson,c->pixels,port_now());
     invalidate(c);
 }
@@ -358,6 +358,7 @@ static void route_event(struct app_hello *c, action_t action, unsigned token, un
         old.wake_after_save==next.wake_after_save) return;
     if ((next.screen==LESSON || next.screen==LABORATORY) && !c->pixels) return;
     next=music_transition(&c->gallery.player.music,old,action,next);
+    if (c->story.active && next.screen!=LABORATORY) c->story=(story_t){0};
     c->state=next;
     c->entered=port_now();
     change_view(c,old,action);
@@ -373,7 +374,7 @@ static void route_event(struct app_hello *c, action_t action, unsigned token, un
     }
     if (next.screen==LABORATORY || next.screen==LESSON) {
         c->film=(film_t){.ready=true};
-        if (next.screen==LABORATORY) activity_lab(c,true);
+        if (next.screen==LABORATORY) activity_lab(c,action);
         else if (!lesson_start(&c->lesson,port_now())) {
             fprintf(stderr,"Reading library unavailable\n");
             dispatch(c,HOME,0);
@@ -479,6 +480,12 @@ static void highlight(struct app_hello *c,unsigned clip)
 static void select_tile(struct app_hello *c,int x,int y,unsigned now)
 {
     const gesture_t *g=&c->gesture;
+    if (!c->gallery.page.list->count) {
+        if (x<=103 && y<=103 && g->x<=103 && g->y<=103) dispatch(c,HOME,0);
+        else if (x>=127 && x<=353 && y>=397 && y<=463 &&
+                 g->x>=127 && g->x<=353 && g->y>=397 && g->y<=463) dispatch(c,OPEN_FAMILY,0);
+        return;
+    }
     unsigned clip=gallery_hit(&c->gallery,x,y);
     if (!clip || clip!=g->marked) {
         highlight(c,0);

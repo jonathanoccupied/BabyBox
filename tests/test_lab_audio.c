@@ -39,6 +39,75 @@ bool port_read_aloud(const reading_cue_t *cue)
     return !reject;
 }
 
+static uint8_t hints[512*1024];
+static size_t hint_size;
+const uint8_t *port_lab_hints(size_t *size) { *size=hint_size; return missing ? NULL : hints; }
+
+static void all_hints(void)
+{
+    FILE *f=fopen("media/hints.bin","rb");
+    assert(f);
+    hint_size=fread(hints,1,sizeof hints,f);
+    assert(hint_size>4 && feof(f) && !ferror(f) && !fclose(f));
+    reject=false;
+    unsigned before=plays;
+    for (unsigned i=0;i<41;i++) assert(lab_say_hint(i));
+    assert(plays==before+41);
+    if (monitor) {
+        assert(!fclose(monitor));
+        monitor=NULL;
+    }
+    assert(!lab_say_hint(41));
+    missing=true;
+    assert(!lab_say_hint(0));
+    missing=false;
+    hints[0]^=1;
+    assert(!lab_say_hint(0));
+    hints[0]^=1;
+    hints[11]^=1;
+    assert(!lab_say_hint(0));
+    hints[11]^=1;
+    --hint_size;
+    assert(!lab_say_hint(40));
+    ++hint_size;
+    ++hint_size;
+    assert(!lab_say_hint(0));
+    --hint_size;
+    reject=true;
+    assert(!lab_say_hint(1));
+    printf("41 offline hints decoded, %zu bytes, corruption checks PASS\n",hint_size);
+}
+
+const uint8_t *port_story_audio(size_t *size)
+{
+    *size=hint_size;
+    return missing ? NULL : hints;
+}
+
+static void story_prompts(const char *path)
+{
+    FILE *f=fopen("media/story.bin","rb");
+    assert(f);
+    hint_size=fread(hints,1,sizeof hints,f);
+    assert(hint_size>4 && feof(f) && !ferror(f) && !fclose(f));
+    reject=false;
+    if (path) {
+        monitor=fopen(path,"wb");
+        assert(monitor);
+    }
+    for (unsigned i=0;i<13;i++) assert(lab_say_story(i));
+    if (monitor) {
+        assert(!fclose(monitor));
+        monitor=NULL;
+    }
+    assert(!lab_say_story(13));
+    hints[6]^=1;
+    assert(!lab_say_story(0) && lab_say_story(1));
+    missing=true;
+    assert(!lab_say_story(3));
+    puts("Story · 13 device-decoded clips and damaged audio fallback PASS");
+}
+
 static void malformed(void)
 {
     missing=true;
@@ -115,5 +184,11 @@ int main(int argc,char **argv)
     printf("Lab audio: %u audible prompts, %zu bytes, malformed packs and failed output PASS\n",
            LAB_CUE_COUNT,available);
     variations();
+    if (argc==3 && !strcmp(argv[1],"--hints")) {
+        monitor=fopen(argv[2],"wb");
+        assert(monitor);
+    }
+    all_hints();
+    story_prompts(argc==3 && !strcmp(argv[1],"--story") ? argv[2] : NULL);
     return 0;
 }

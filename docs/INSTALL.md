@@ -8,7 +8,7 @@
 
 | What you have | How to start | Who can connect |
 | --- | --- | --- |
-| Just an ESP-Mosaico | Back up the device. Download the [offline system update and checksums](https://github.com/jonathanoccupied/BabyBox/releases/latest) or [build locally](BUILD.md). | The nine starter cards, recorder and experiments work offline. |
+| Just an ESP-Mosaico | Back up the device. Download the [offline system update and checksums](https://github.com/jonathanoccupied/BabyBox/releases/latest) or [build locally](BUILD.md). | Offline recording, experiments and nine cards on v2.0.0. This development build adds 12 cards. |
 | Mac | Open Docker Desktop or OrbStack and run `./Start.command`. | This computer only |
 | Windows | Start Docker Desktop in Linux container mode and double-click `Start.cmd`. | This computer only |
 | Linux | Run `python3 babybox.py`. | This computer only |

@@ -7,6 +7,7 @@
 #include "reading/game.h"
 #include "captions/caption.h"
 #include "lab/lab.h"
+#include "lab/story.h"
 #include "settings.h"
 
 typedef struct {
@@ -53,8 +54,9 @@ struct app_hello {
     gallery_t gallery;
     lesson_t lesson;
     lab_t lab;
+    story_t story;
     settings_t settings;
-    uint32_t awards[6];
+    uint32_t awards[6],family_card;
     int last_pitch;
     unsigned unsaved_awards;
     uint32_t visible;
@@ -63,6 +65,7 @@ struct app_hello {
 void controller_paint(struct app_hello *c,unsigned now);
 void controller_home(struct app_hello *c);
 void redraw_activity(struct app_hello *c);
-void activity_lab(struct app_hello *c,bool enter);
+void activity_lab(struct app_hello *c,action_t enter);
+void story_draw(const story_t *s,const caption_t *font,uint16_t *pixels);
 void activity_touch(struct app_hello *c,int x,int y,bool pressed);
 bool activity_tick(struct app_hello *c,unsigned now);

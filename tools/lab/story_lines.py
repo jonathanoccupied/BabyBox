@@ -1,0 +1,31 @@
+"""Original Mandarin story 纸船送星星 in device order. No microphone or account input."""
+
+# Nine choices, then four endings. The syllables include neutral tones and tone sandhi.
+STORY_LINES = (
+    ('星星掉进纸船。去灯塔，还是找小鸭？',
+     'xing1 xing5 diao4 jin4 zhi3 chuan2 。 qu4 deng1 ta3 ， hai2 shi5 zhao2 xiao3 ya1 ？'),
+    ('灯塔没亮。刮风，还是起雾？',
+     'deng1 ta3 mei2 liang4 。 gua1 feng1 ， hai2 shi5 qi3 wu4 ？'),
+    ('小鸭迷路了。刮风，还是起雾？',
+     'xiao3 ya1 mi2 lu4 le5 。 gua1 feng1 ， hai2 shi5 qi3 wu4 ？'),
+    ('风好大！用叶帆，还是请红鱼？',
+     'feng1 hao3 da4 ！ yong4 ye4 fan1 ， hai2 shi5 qing3 hong2 yu2 ？'),
+    ('雾好浓！摇铃铛，还是跟萤火虫？',
+     'wu4 hao3 nong2 ！ yao2 ling2 dang5 ， hai2 shi5 gen1 ying2 huo3 chong2 ？'),
+    ('叶帆鼓起来。留在岸边，还是上天？',
+     'ye4 fan1 gu2 qi3 lai5 。 liu2 zai4 an4 bian1 ， hai2 shi5 shang4 tian1 ？'),
+    ('红鱼推小船。留在岸边，还是上天？',
+     'hong2 yu2 tui1 xiao3 chuan2 。 liu2 zai4 an4 bian1 ， hai2 shi5 shang4 tian1 ？'),
+    ('铃铛响了。留在岸边，还是上天？',
+     'ling2 dang5 xiang3 le5 。 liu2 zai4 an4 bian1 ， hai2 shi5 shang4 tian1 ？'),
+    ('萤火虫带路。留在岸边，还是上天？',
+     'ying2 huo3 chong2 dai4 lu4 。 liu2 zai4 an4 bian1 ， hai2 shi5 shang4 tian1 ？'),
+    ('星星点亮灯塔，小船靠岸了！',
+     'xing1 xing5 dian3 liang4 deng1 ta3 ， xiao3 chuan2 kao4 an4 le5 ！'),
+    ('星星照亮小窝，小鸭回家了！',
+     'xing1 xing5 zhao4 liang4 xiao3 wo1 ， xiao3 ya1 hui2 jia1 le5 ！'),
+    ('星星飞上天，小船跟着星光靠岸。',
+     'xing1 xing5 fei1 shang4 tian1 ， xiao3 chuan2 gen1 zhe5 xing1 guang1 kao4 an4 。'),
+    ('星星映在水里，小鸭跟着倒影回家。',
+     'xing1 xing5 ying4 zai4 shui2 li3 ， xiao3 ya1 gen1 zhe5 dao4 ying3 hui2 jia1 。'),
+)

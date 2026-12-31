@@ -4,7 +4,8 @@ permissions:
   contents: read
 jobs:
   studio:
-    runs-on: ubuntu-latest
+    # Run the parent setup, reading and library browser tests in unittest discovery.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -17,15 +18,21 @@ jobs:
       - run: |
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg espeak-ng
-          python -m pip install -r tools/studio/requirements-local.txt pillow coverage numpy scipy
+          python -m pip install -r tools/studio/requirements-local.txt pillow coverage numpy scipy playwright==1.60.0
+          python -m playwright install --with-deps chromium --only-shell
       - run: |
           python tests/test_bootstrap.py
           python tests/test_workspace.py
           python tools/test_models.py
           python tools/test_offline_voice.py
+          python tools/test_hints.py
+          python tools/test_story_audio.py
+          python tools/library/test_pack.py
+          python tests/test_install_guide.py
+          python tests/test_bundle.py
       - working-directory: tools/studio
         run: |
-          python -m coverage run --source=providers,offline_asr,tts,admins,studio_config -m unittest discover
+          python -m coverage run --source=providers,offline_asr,tts,admins,studio_config,voice_lab,recording_policy -m unittest discover -v
           python -m coverage report --fail-under=80
   studio-lite:
     # Playwright 1.60 ships its Chromium shell for Ubuntu 24.04.
@@ -51,6 +58,7 @@ jobs:
           python -m pip install playwright==1.60.0
           python -m playwright install --with-deps chromium --only-shell
           python tests/test_studio_lite.py
+          python tests/test_lite_file.py
   device:
     runs-on: macos-latest
     timeout-minutes: 12
@@ -61,3 +69,11 @@ jobs:
       - run: sh tests/run.sh
       - run: sh tests/run_board_settings.sh
       - run: sh components/app_link/tests/run_learning.sh
+      - run: sh components/app_link/tests/run_recordings.sh
+      - run: sh components/app_link/tests/run.sh
+      - run: sh tests/run_reading.sh
+      - run: sh tests/run_lab.sh
+      - run: sh tests/run_lab_audio.sh
+      - run: sh tests/run_story.sh
+      - run: sh tests/run_lab_paint.sh
+      - run: sh tests/run_worlds.sh

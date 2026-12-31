@@ -10,6 +10,7 @@ tools/studio/*
 !tools/studio/check.py
 !tools/studio/voice.py
 !tools/studio/catalog.py
+!tools/studio/recording_policy.py
 !tools/studio/audio_info.py
 !tools/studio/intent.py
 !tools/studio/index.html
@@ -59,3 +60,6 @@ components/app_hello/ui/art/*
 !components/app_hello/ui/art/microphone.png
 !components/app_hello/ui/art/reading-book.png
 !components/app_hello/ui/art/train.png
+
+!tools/studio/voice_lab.py
+!tools/studio/album-sample.wav

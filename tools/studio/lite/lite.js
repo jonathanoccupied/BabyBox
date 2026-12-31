@@ -1,6 +1,11 @@
 import tsv from "../lesson_assets/course.tsv?raw";
-import { course, matches, mark, statuses, progress } from "./plan.js";
+import { course, matches, progress } from "./plan.js";
+import { connectProfile } from "./profiles.js";
 import { startLibrary } from "./media.js";
+
+import { bookmarks } from "./backup.js";
+import { relay } from "./story.js";
+import { playground } from "./play.js";
 
 const $ = id => document.getElementById(id);
 function node(tag, text) {
@@ -13,12 +18,10 @@ function warn(text) {
   $("warning").hidden = !text;
 }
 const rows = course(tsv);
-const key = "babybox.reading.v1";
 const pageSize = 24;
 let saved = {};
 let page = 0;
-try { saved = statuses(rows, localStorage.getItem(key)); }
-catch { warn("浏览器未开放本地存储，学习标记只能临时使用。"); }
+let changeMark;
 
 function card(row) {
   const item = node("article", "");
@@ -28,12 +31,8 @@ function card(row) {
     const button = node("button", label);
     const active = saved[row.term] === value;
     button.setAttribute("aria-pressed", String(active));
-    button.onclick = () => {
-      saved = mark(saved, row.term, active ? "" : value);
-      try { localStorage.setItem(key, JSON.stringify(saved)); }
-      catch { warn("无法保存练习标记，请检查浏览器存储权限和剩余空间。"); }
-      render();
-    };
+    button.disabled = !changeMark;
+    button.onclick = () => changeMark(row.term, active ? "" : value);
     buttons.append(button);
   }
   item.append(node("small", row.theme), node("strong", row.term), node("span", row.example), buttons);
@@ -64,13 +63,21 @@ for (const id of ["prev","next"]) $(id).onclick = () => {
   $("query").scrollIntoView();
 };
 $("print").onclick = () => window.print();
+const profile = connectProfile($);
+const game = playground($, profile);
+relay($);
 let loaded = false;
-function select(media) {
-  $("media").hidden = !media;
-  $("study").hidden = media;
-  $("library").setAttribute("aria-pressed", String(media));
-  $("read").setAttribute("aria-pressed", String(!media));
-  if (media && !loaded) {
+function select() {
+  const requested = location.hash.slice(1);
+  const current = ["read","story"].includes(requested) || (requested === "library" && !profile.guest) ? requested : "play";
+  for (const [tab, panel] of [["play","game"], ["story","storytime"], ["read","study"], ["library","media"]]) {
+    $(panel).hidden = current !== tab;
+    $(tab).setAttribute("aria-pressed", String(current === tab));
+  }
+  if (current !== "play") game.leave();
+  if (current !== "library") {
+    for (const player of $("items").querySelectorAll("video,audio")) player.pause();
+  } else if (!loaded) {
     loaded = true;
     startLibrary($, node, warn).catch(() => {
       loaded = false;
@@ -78,6 +85,17 @@ function select(media) {
     });
   }
 }
-$("library").onclick = () => select(true);
-$("read").onclick = () => select(false);
-render();
+for (const tab of ["read","play","story","library"]) {
+  $(tab).onclick = () => {
+    history.pushState(null, "", "#" + tab);
+    select();
+  };
+}
+addEventListener("hashchange", select);
+select();
+bookmarks($, rows, profile, marks => { saved = marks; render(); })
+  .then(change => { changeMark = change; render(); })
+  .catch(() => {
+    $("mark-info").textContent = "无法打开浏览器存储。可以浏览和打印，开放网站存储后刷新以查看和保存标记。";
+    render();
+  });

@@ -11,10 +11,19 @@
 // One in-process simulator. Fixtures are optional, test-only and never sent
 // to the paired family server. A local harness can feed back its next deck.
 static struct {
-    uint8_t *course,*pictures,*lab;
-    size_t count,bytes,lab_size;
+    uint8_t *course,*pictures,*lab,*hints,*explore,*story;
+    size_t count,bytes,lab_size,hint_size,explore_size,story_size;
+    bool silent;
     AudioQueueRef output;
 } preview;
+
+// Automated runs can still verify the real decoder without opening a speaker.
+void reading_pc_init(void)
+{
+    const char *setting=getenv("BABYBOX_SIM_SILENT");
+    preview.silent=setting && !strcmp(setting,"1");
+    if (preview.silent) fprintf(stderr,"sim-audio silent\n");
+}
 
 static uint8_t *load_file(const char *name,size_t *n)
 {
@@ -27,11 +36,32 @@ static uint8_t *load_file(const char *name,size_t *n)
     return data;
 }
 
+const uint8_t *port_story_audio(size_t *size)
+{
+    if (!preview.story) preview.story=load_file(STORY_PATH,&preview.story_size);
+    *size=preview.story_size;
+    return preview.story;
+}
+
+const uint8_t *port_lab_hints(size_t *size)
+{
+    if (!preview.hints) preview.hints=load_file(LAB_HINT_PATH,&preview.hint_size);
+    *size=preview.hint_size;
+    return preview.hints;
+}
+
 const uint8_t *port_lab_audio(size_t *size)
 {
     if (!preview.lab) preview.lab=load_file(LAB_AUDIO_PATH,&preview.lab_size);
     *size=preview.lab_size;
     return preview.lab;
+}
+
+const uint8_t *port_explore(size_t *size)
+{
+    if (!preview.explore) preview.explore=load_file(EXPLORE_PATH,&preview.explore_size);
+    *size=preview.explore_size;
+    return preview.explore;
 }
 
 const uint8_t *port_course(size_t *size)
@@ -86,6 +116,8 @@ void reading_pc_stop(void)
         fprintf(stderr,"Cannot stop simulator speech\n");
 }
 
+void port_stop_narration(void) { reading_pc_stop(); }
+
 void reading_pc_close(void)
 {
     reading_pc_stop();
@@ -93,6 +125,9 @@ void reading_pc_close(void)
     free(preview.course);
     free(preview.pictures);
     free(preview.lab);
+    free(preview.hints);
+    free(preview.explore);
+    free(preview.story);
     memset(&preview,0,sizeof preview);
 }
 
@@ -101,6 +136,11 @@ bool port_read_aloud(const reading_cue_t *cue)
     int16_t *pcm=NULL;
     size_t n=reading_pcm(cue,&pcm);
     if (!n) return false;
+    if (preview.silent) {
+        fprintf(stderr,"sim-audio samples=%zu\n",n);
+        free(pcm);
+        return true;
+    }
     reading_pc_stop();
     AudioStreamBasicDescription fmt={.mSampleRate=16000,.mFormatID=kAudioFormatLinearPCM,
         .mFormatFlags=kLinearPCMFormatFlagIsSignedInteger|kLinearPCMFormatFlagIsPacked,

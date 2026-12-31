@@ -106,6 +106,12 @@ static void test_adventures(void)
     puts("Settings, Wi-Fi, 12 stage solutions, retries, variations and exit PASS");
 }
 
+const uint8_t *port_lab_hints(size_t *size)
+{
+    *size=0; // Simulate an older library. The visual guide must still work.
+    return NULL;
+}
+
 const uint8_t *port_lab_audio(size_t *size)
 {
     static uint8_t cues[100000];

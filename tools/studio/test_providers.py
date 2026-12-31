@@ -41,7 +41,9 @@ class ProviderTests(unittest.TestCase):
             self.send()
         (self.private/"deepseek").write_text("fixture")
         (self.private/"speech").write_text("fixture")
-        self.assertEqual((ai_provider(self.private), asr_provider(self.private)), ("deepseek", "doubao"))
+        self.assertEqual((ai_provider(self.private), asr_provider(self.private)), ("deepseek", "off"))
+        with patch.dict(os.environ,BABYBOX_ASR="doubao"):
+            self.assertEqual(asr_provider(self.private),"doubao")
         os.environ.update(BABYBOX_AI_PROVIDER="off", BABYBOX_ASR="off")
         self.assertEqual((ai_provider(self.private), asr_provider(self.private)), ("off", "off"))
         with self.assertRaises(Unavailable):

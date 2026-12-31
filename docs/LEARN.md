@@ -4,7 +4,37 @@
 
 [Home](../README.md) · [Installation and pairing](INSTALL.md) · [Lessons, pronunciation and sources](../tools/studio/LESSONS.md) · [Family privacy](PRIVACY.md)
 
-Start with a drawing, a question and something to try. All three activities below work offline on a box with the bundled resources installed. If you do not have a box yet, open **识字进度** (reading progress) in Studio, choose a few characters and make paper cards.
+Start with a drawing, a question and something to try. The three practice rounds below work offline on a box with the bundled resources installed. If you do not have a box yet, open **识字进度** (reading progress) in Studio, choose a few characters and make paper cards.
+
+## The paper boat and the star · development build
+
+**Tap the paper boat below the bear on Mosaico.** The five scenes wait for a picture choice. No microphone is needed and the story does not save the route. These images come from the native simulator.
+
+<img src="assets/device-story.png" width="32%" alt="Lighthouse or duck"> <img src="assets/device-story-fog.png" width="32%" alt="Which helper can guide us through the fog"> <img src="assets/device-story-ending.png" width="32%" alt="A reflection leads the duck home">
+
+1. Let your child choose the destination. Before your turn, ask what might happen next.
+2. Try the duck, fog, firefly and sky. Ask your child to point to the two stars. Which one is a reflection?
+3. Try 换个结局 to see what the star lights up on shore. Use the back arrow to choose different weather or the house to leave at any time.
+
+Tap the speaker to listen again. A slash means that line could not play. Continue with pictures or tap to retry. If you always hear silence, check the volume and [matching application and resources](BUILD.md).
+
+## Let your child set the challenge · development build
+
+**Tap the red ball above the bear.** Tap the top to change goals or the speaker to request help. Use the bottom controls to retry, change toys or pass the challenge. Only the latest card is kept. The ball replays the last attempt, even a miss. Other toys share the puzzle only. The flask still opens all 135 levels. Tap the lightbulb in advanced levels for a spoken hint.
+
+**Parent preview.** Open `BabyBox-Lite.html` to try the ball and story in a browser. The slider and release button also work. Profiles, challenges and reading marks stay in the browser.
+
+| Toy | Take turns | Ask just one question |
+| --- | --- | --- |
+| Ball | Ring the bell, then keep the bear asleep | Which went farther? Show me. |
+| Boat | Try both waterlines by changing the cargo | What happens to the edge of the boat with another box? |
+| Seesaw | Move only the block on the right to raise and lower that end | Why does it move when both sides have one block? |
+| Shadow | Match both sizes of the rabbit | What happens when your hand moves nearer a light? |
+| Robot | Use arrows to deliver two letters | Where would the robot go if we changed one arrow? |
+
+**Wind down.** Tap the paper boat below the bear. Take turns choosing the paper boat’s destination, the weather, a helper and where the star goes. Invite your child to trace the route, or stop there. Two days later look for 星 or 月 in a book and wait before helping. Let a new attempt be a discovery.
+
+Offline reading in the development build rotates between the first nine and **大、云、雨、星、风、光、草、花、树、叶、虫、木** at round boundaries. Leaving mid-round can repeat cards.
 
 ## 1 · Find the fish
 
@@ -37,7 +67,7 @@ Draw the two places where the ball stopped. Or switch roles and ask your child t
 
 Tap the microphone on the home screen to open the recorder. **Recording starts when you tap the center microphone.** Invite your child to finish the sentence “Today I discovered…” or say it yourself. Tap stop to save. Swipe left from home to find the message. Listen together next time and decide what to change in the experiment.
 
-Ask everyone present for permission before recording. A paired box syncs local messages to Studio when it reconnects to your home network. You can always skip recording and talk together instead. The [privacy guide](PRIVACY.md) explains what data syncing, transcription and external services use.
+Ask everyone present for permission before recording. New builds back up past and future messages only after a parent opts in. Older builds may upload automatically. You can always skip recording and talk together instead. The [privacy guide](PRIVACY.md) explains what data syncing, transcription and external services use.
 
 ## Read your child’s progress in Studio
 

@@ -1,4 +1,4 @@
-"""Build BabyBox's Mandarin starter, lessons, experiment cues and prompts locally."""
+"""Build BabyBox's Mandarin starter, lessons, experiment cues, stories and prompts locally."""
 import argparse
 from hashlib import sha256
 import json
@@ -6,6 +6,9 @@ from pathlib import Path
 from struct import pack
 import subprocess
 import tempfile
+import zlib
+from lab.hints import HINTS
+from lab.story_lines import STORY_LINES
 from zipfile import ZipFile
 
 import numpy as np
@@ -18,6 +21,8 @@ from studio import make_lessons as piper
 
 
 ROOT = Path(__file__).resolve().parents[1]
+EXPLORERS = tuple("大云雨星风光草花树叶虫木")
+ATLAS = ROOT/'components/app_hello/reading/pictures.bin'
 BANK = Path('tools/studio/lesson_assets/voice.zip')
 RECEIPT = Path('tools/offline_voice.json')
 FONT = ROOT/'components/app_hello/captions/zh24.bin'
@@ -58,13 +63,13 @@ LESSON = (
 )
 
 
-def render(model, words):
+def render(model, words, *, length_scale=1.10):
     """Return trimmed 16 kHz mono speech from the verified local 22.05 kHz model."""
     if not model or not words:
         raise ValueError('Missing Piper model or sentence')
     seq = [item for word in words.split()
            for item in ((word, '_') if word in '，。！？、：' else piper.phonemes(word))]
-    native = piper.synth(['^', *seq, '$'], model, 1.10)
+    native = piper.synth(['^', *seq, '$'], model, length_scale)
     active = np.flatnonzero(abs(native) > .012)
     if not len(active):
         raise ValueError('Empty speech')
@@ -91,6 +96,28 @@ def prompt_files(model):
         folder = 'voices' if name == 'star' else 'prompts'
         yield Path(f'media/{folder}/{name}.mp3'), compressed(samples)
     yield Path('media/music/train.mp3'), compressed(train.effects())
+
+
+def cue_bank(model, magic, lines, length_scale):
+    """Store individually checksummed length-prefixed 8 kHz IMA ADPCM cues."""
+    result = bytearray(magic)
+    for words in lines:
+        samples = lab.prepare(render(model, words, length_scale=length_scale))
+        even = np.pad(samples, (0, len(samples) % 2))
+        cue = lab.adpcm(np.rint(even*32767).astype(np.int32).tolist())
+        result.extend(cue + pack('<I', zlib.crc32(cue)))
+    return bytes(result)
+
+
+def hint_bank(model):
+    lines = (words + ' 。' for _, _, words in HINTS)
+    return library.check_hints(cue_bank(model, b'LH01', lines, 1.10))
+
+
+def story_bank(model):
+    lines = (words for _, words in STORY_LINES)
+    # Preserve the pauses between choices, using Piper's duration control rather than trimming.
+    return library.check_story(cue_bank(model, b'ST01', lines, .96))
 
 
 def lab_bank(model):
@@ -136,7 +163,8 @@ def reading_files(model, bootstrap):
             b''.join(pack('<I', len(v)) + v for v in cues.values()))
     if len(deck) > reading.BUDGET:
         raise ValueError('Starter exceeds partition budget')
-    return {BANK: bank.getvalue(), Path('media/reading.bin'): deck}
+    extra = reading.lessons.pack(EXPLORERS, voice_bank=bank)
+    return {BANK: bank.getvalue(), Path('media/reading.bin'): deck, Path('media/explore.bin'): extra}
 
 
 def digest(path):
@@ -158,11 +186,16 @@ def verify(root):
     found = {str(p.relative_to(root)): digest(p) for p in (root/'media').rglob('*') if p.is_file()}
     if manifest['sha256'] != {**found, str(BANK): digest(root/BANK)}:
         raise ValueError('Offline resource inventory or fingerprint mismatch')
+    library.check_hints((root/'media/hints.bin').read_bytes())
+    library.check_story((root/'media/story.bin').read_bytes())
     if (root/'media/lab.bin').read_bytes()[:4] != b'LA01':
         raise ValueError('Use only unpersonalized public audio')
     with ZipFile(root/BANK) as bank:
         if set(bank.namelist()) != set(reading.groups()) or bank.testzip():
             raise ValueError('Invalid lesson bank')
+    extra = reading.lessons.pack(EXPLORERS, voice_bank=root/BANK)
+    if (root/'media/explore.bin').read_bytes() != extra:
+        raise ValueError('Exploration pack does not match Studio')
     deck = reading.lessons.pack(reading.STARTER, voice_bank=root/BANK)
     if not (root/'media/reading.bin').read_bytes().startswith(pack('<4sI', b'RE01', len(deck))+deck):
         raise ValueError('Starter does not match Studio')
@@ -171,14 +204,15 @@ def verify(root):
 def build(folder, dest, bootstrap=None):
     model = piper.load_model(folder)
     files = {**dict(prompt_files(model)), Path('media/lab.bin'): lab_bank(model),
-             **reading_files(model, bootstrap)}
+             Path('media/hints.bin'): hint_bank(model), **reading_files(model, bootstrap),
+             Path('media/story.bin'): story_bank(model)}
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         for filename, data in files.items():
             library.save(stage/filename, data)
         library.save(stage/RECEIPT, receipt(files, bootstrap))
         verify(stage)
-        if library.main(['--font', str(FONT), '--media', str(stage/'media'),
+        if library.main(['--font', str(FONT), '--atlas', str(ATLAS), '--media', str(stage/'media'),
                          '--output', str(stage/'library.bin')]):
             raise ValueError('Fix media size before applying the voice pack')
         for filename in (*files, RECEIPT):

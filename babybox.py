@@ -28,7 +28,10 @@ def parse(args=None):
     parser.add_argument("--pair", type=Path, metavar="USB.json")
     parser.add_argument("--firmware-header", action="store_true", help="write a local-only studio.h")
     parser.add_argument("--offline-voice", action="store_true", help="install Vosk + Piper")
-    parser.add_argument("--preset", choices=("gentle","bright","calm"), default="gentle")
+    parser.add_argument("--preset", choices=("gentle","bright","calm"),
+                        help="lock a local preset, overriding both the deployment and the saved choice")
+    parser.add_argument("--asr", choices=("off","vosk","doubao"), help="speech recognition")
+    parser.add_argument("--voice", choices=("espeak","piper","doubao"), help="dynamic speech only")
     parser.add_argument("--cache", type=Path, help="existing model downloads")
     parser.add_argument("--prepare-only", action="store_true", help="prepare files without starting Studio")
     parser.add_argument("--stop", action="store_true", help="stop, keeping files and media")
@@ -95,10 +98,11 @@ def prepare(args,path,ip):
             raise ValueError("Separate legacy setup.h from Studio builds")
         exclusive(HEADER, "#pragma once\n#define STUDIO_HOST " + json.dumps(ip)
                   + "\n#define STUDIO_CERT " + json.dumps(cert) + "\n#define STUDIO_AGENT 1\n")
-    if args.offline_voice:
+    flags = (["--asr"] if args.asr == "vosk" else []) + (["--piper"] if args.voice == "piper" else [])
+    if flags:
         cache = ["--cache",str(args.cache)] if args.cache else []
         subprocess.run([sys.executable,str(ROOT/"tools/models.py"),"--dir",str(private),
-                        "--asr","--piper",*cache],check=True)
+                        *flags,*cache],check=True)
     print("TLS SHA256",hashlib.sha256(ssl.PEM_cert_to_DER_cert(cert)).hexdigest())
     print("parent •",path/"password.txt")
 
@@ -122,7 +126,7 @@ def compose(args,env):
 
 def launch_local(args):
     if (args.lan is not None or args.pair or args.firmware_header or args.offline_voice
-            or args.preset != "gentle" or args.cache or args.stop):
+            or args.preset or args.asr or args.voice or args.cache or args.stop):
         raise ValueError("--local runs a standalone demo only. Stop it with Ctrl+C.")
     if os.name != "posix":
         raise ValueError("Use Docker Compose on Windows, or run --local inside Linux")
@@ -142,7 +146,7 @@ def launch_local(args):
             return
         env = dict(os.environ, BABYBOX_LOCAL_DIR=str(path), BABYBOX_DEMO="1",
                    STUDIO_LAN_IP="127.0.0.1", STUDIO_VOICE_TRANSCRIPTS="0",
-                   BABYBOX_ASR="off", BABYBOX_AI_PROVIDER="off",
+                   BABYBOX_ASR="off", BABYBOX_AI_PROVIDER="off", BABYBOX_VOICE="espeak", BABYBOX_VOICE_PRESET="",
                    BABYBOX_RESERVE_GIB=os.environ.get("BABYBOX_RESERVE_GIB", "2"))
         # Replace the launcher so Ctrl+C shuts down the sole process and listener.
         sys.stdout.flush()
@@ -151,11 +155,34 @@ def launch_local(args):
         os.umask(old)
 
 
+def voice_options(args):
+    """Explicit flags win. The empty preset leaves per-engine Studio choices unlocked."""
+    if args.stop:
+        return argparse.Namespace(**{**vars(args), "preset":"", "asr":"off", "voice":"espeak"})
+    if args.offline_voice and (args.asr or args.voice):
+        raise ValueError("Choose --offline-voice or individual --asr and --voice options")
+    asr = "vosk" if args.offline_voice else args.asr or os.getenv("BABYBOX_ASR") or "off"
+    voice = "piper" if args.offline_voice else args.voice or os.getenv("BABYBOX_VOICE") or "espeak"
+    preset = args.preset or os.getenv("BABYBOX_VOICE_PRESET") or ""
+    if asr not in ("off","vosk","doubao") or voice not in ("espeak","piper","doubao"):
+        raise ValueError("Check BABYBOX_ASR and BABYBOX_VOICE or set --asr and --voice")
+    if preset not in ("", "gentle","bright","calm"):
+        raise ValueError("Choose gentle, bright or calm for BABYBOX_VOICE_PRESET")
+    if (asr == "doubao" and not args.asr) or (voice == "doubao" and not args.voice):
+        raise ValueError("Cloud speech requires explicit --asr doubao or --voice doubao")
+    if "doubao" in (asr, voice) and not args.lan:
+        raise ValueError("Cloud speech is unavailable in the demo")
+    if voice == "doubao" and preset:
+        raise ValueError("Local presets do not apply to Doubao. Unset BABYBOX_VOICE_PRESET")
+    return argparse.Namespace(**{**vars(args), "asr":asr, "voice":voice, "preset":preset})
+
+
 def launch(args):
     if args.local:
         return launch_local(args)
     if not args.lan and (args.pair or args.firmware_header):
         raise ValueError("--pair and --firmware-header require --lan IP")
+    args = voice_options(args)
     ip = private_address(args.lan) if args.lan else "127.0.0.1"
     mode = "lan" if args.lan else "demo"
     path = args.state.expanduser().resolve()/mode
@@ -169,9 +196,8 @@ def launch(args):
     env = dict(os.environ, STUDIO_LAN_IP=ip, BABYBOX_PRIVATE_DIR=str(path/"private"),
                BABYBOX_DEMO="0" if args.lan else "1", STUDIO_MEDIA_VOLUME="babybox_"+mode+"_media",
                BABYBOX_UID=str(uid), BABYBOX_GID=str(gid),
-               STUDIO_TARGET="offline" if args.offline_voice else "media", BABYBOX_VOICE_PRESET=args.preset,
-               BABYBOX_VOICE="piper" if args.offline_voice else "espeak",
-               BABYBOX_ASR="vosk" if args.offline_voice else "off",
+               STUDIO_TARGET="offline" if args.asr=="vosk" or args.voice=="piper" else "media",
+               BABYBOX_VOICE_PRESET=args.preset, BABYBOX_VOICE=args.voice, BABYBOX_ASR=args.asr,
                BABYBOX_AI_PROVIDER=os.environ.get("BABYBOX_AI_PROVIDER") or "off")
     if not args.stop:
         old = os.umask(0o077)

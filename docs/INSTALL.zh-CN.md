@@ -8,7 +8,7 @@
 
 | 手边有什么 | 从哪里开始 | 网络和设备 |
 | --- | --- | --- |
-| 只有 Mosaico | 先备份，再下载[通用固件与校验文件](https://github.com/jonathanoccupied/BabyBox/releases/latest)，或自行[构建固件](BUILD.zh-CN.md) | 内置九张字卡、录音和实验离线可用 |
+| 只有 Mosaico | 先备份，再下载[通用固件与校验文件](https://github.com/jonathanoccupied/BabyBox/releases/latest)，或自行[构建固件](BUILD.zh-CN.md) | v2.0.0 内置 9 字，开发版有 9＋12 字。录音和实验离线可用 |
 | Mac | 打开 Docker Desktop 或 OrbStack，运行 `./Start.command` | 仅这台电脑 |
 | Windows | 打开 Docker Desktop 的 Linux 容器，双击 `Start.cmd` | 仅这台电脑 |
 | Linux | `python3 babybox.py` | 仅这台电脑 |

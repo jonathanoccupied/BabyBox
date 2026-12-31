@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="124" height="124" viewBox="0 0 124 124">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#373b85"/><stop offset="1" stop-color="#9693df"/>
+    </linearGradient>
+    <clipPath id="round"><circle cx="62" cy="62" r="55"/></clipPath>
+  </defs>
+  <circle cx="62" cy="62" r="62" fill="#fff8e7"/>
+  <g clip-path="url(#round)">
+    <path fill="url(#sky)" d="M0 0H124V124H0z"/>
+    <path fill="#27bbb9" d="M0 78Q16 70 30 79T66 78T101 78T134 78V130H0Z"/>
+    <path fill="#1484aa" d="M0 92Q19 84 34 92T64 92T99 92T133 92V130H0Z"/>
+    <path fill="#fff" d="M14 66L57 76L105 53L85 88L37 92Z"/>
+    <path fill="#ffc477" d="M34 68L60 49L91 64L54 82Z"/>
+    <path fill="#ff8e50" d="M41 74L60 49L62 84Z"/>
+    <path fill="#fff3c4" d="M14 66L86 88L37 92Z"/>
+    <path fill="#fff" d="M56 78L105 53L86 88Z"/>
+    <path fill="#94f4e6" d="M37 98h38q4 2 0 4H37q-4-2 0-4m30 8h17v3H67z"/>
+    <path fill="#ffe36a" stroke="#ffe36a" stroke-width="6" stroke-linejoin="round"
+      d="M57 18L64 30L79 31L68 42L72 55L58 49L45 56L47 42L36 33L51 30Z"/>
+    <g fill="#513461"><circle cx="52" cy="37" r="2.3"/><circle cx="64" cy="37" r="2.3"/></g>
+    <path d="M55 42Q58 46 61 42" fill="none" stroke="#97493d" stroke-width="2" stroke-linecap="round"/>
+    <path fill="#fff7ba" d="M89 21Q89 32 97 32Q89 32 89 44Q89 32 81 32Q89 32 89 21M27 41Q27 50 34 50Q27 50 27 60Q27 50 20 50Q27 50 27 41"/>
+  </g>
+</svg>

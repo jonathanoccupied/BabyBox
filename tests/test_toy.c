@@ -34,6 +34,28 @@ static void course_storage(void)
     packet[11]=UINT32_MAX;
     assert(!library_open(&lib,packet,sizeof(packet)));
     assert(!library_course_size((clip_t){0}));
+    packet[2]=9;
+    memcpy(packet+6,"pictures",9);
+    n=sizeof(packet)-40;
+    assert(compress(p,&n,raw,sizeof raw)==Z_OK);
+    packet[4]=n;
+    assert(library_open(&lib,packet,sizeof packet));
+    assert(library_read_atlas(&lib,out,sizeof out) && !memcmp(raw,out,sizeof out));
+    assert(!library_read_atlas(&lib,out,sizeof out-1));
+    p[0]^=1;
+    assert(!library_read_atlas(&lib,out,sizeof out));
+    packet[2]=10;
+    assert(!library_open(&lib,packet,sizeof packet));
+    memcpy(packet+6,"explore",8);
+    assert(library_open(&lib,packet,sizeof packet));
+    packet[2]=11;
+    assert(!library_open(&lib,packet,sizeof packet));
+    memcpy(packet+6,"story",6);
+    memcpy(p,"ST01",4);
+    assert(library_open(&lib,packet,sizeof packet));
+    assert(library_count(&lib,11)==1 && library_get(&lib,11,0,"story").data==p);
+    packet[2]=12;
+    assert(!library_open(&lib,packet,sizeof packet));
 }
 static toy_t act(toy_t old, int action) {
     return toy_next(old, action, 0, 2);
@@ -294,7 +316,13 @@ int main(void) {
     assert(toy_hit(home,440,240)==BROWSE_MESSAGES);
     assert(act(home,BROWSE_MESSAGES).screen==GALLERY);
     assert(toy_hit(home,35,240)==OPEN_LAB);
-    assert(toy_hit(home,72,240)==IGNORE);
+    assert(toy_hit(home,72,240)==IGNORE && toy_hit(home,239,150)==IGNORE);
+    assert(toy_hit(home,240,400)==OPEN_STORY && toy_hit(home,240,330)==IGNORE);
+    assert(toy_hit(home,150,402)==READING && toy_hit(home,351,397)==RECORD);
+    toy_t story=act(home,OPEN_STORY);
+    assert(story.screen==LABORATORY && story.mic==MUTE && story.fx==STOP);
+    assert(act(story,HOME).screen==HOUSE);
+    assert(toy_hit(home,225,60)==OPEN_FAMILY && act(home,OPEN_FAMILY).screen==LABORATORY);
     toy_t lab=act(home,OPEN_LAB);
     assert(lab.screen==LABORATORY && lab.fx==STOP && lab.mic==MUTE);
     assert(toy_hit(lab,55,55)==HOME && toy_hit(lab,125,180)==PICK);
@@ -318,7 +346,7 @@ int main(void) {
         assert(again.fx==SAY && again.screen==ASK && end(again).mic==COMMAND);
         assert(end(act(end(again),MUSIC)).screen==SONG);
     }
-    assert(toy_hit(ask,241,458)==WAKE && toy_hit(home,239,102)==IGNORE);
+    assert(toy_hit(ask,241,458)==WAKE && toy_hit(home,239,102)==OPEN_FAMILY);
     assert(toy_hit(act(home,VIDEO),94,80)==HOME);
     assert(toy_hit(act(home,VIDEO),46,47)==HOME);
     assert(toy_hit(act(home,MUSIC),100,87)==HOME);

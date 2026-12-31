@@ -73,7 +73,7 @@ esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t *cf
     assert(!client.active);
     assert(streaming == !strncmp(cfg->path,"/play/",6));
     if (post) assert(!strcmp(cfg->path,"/recordings/0123456789abcdef0123456789abcdef"));
-    else assert((!strcmp(cfg->path,"/learn/deck") || !strcmp(cfg->path,"/recordings/b/info") || !strcmp(cfg->path,"/audio/6/a") || !strcmp(cfg->path,"/play/123") || !strcmp(cfg->path,"/play/7") || !strcmp(cfg->path,"/sync") || !strcmp(cfg->path,"/sync/2/a")));
+    else assert((!strcmp(cfg->path,"/recordings/permission") || !strcmp(cfg->path,"/learn/deck") || !strcmp(cfg->path,"/recordings/b/info") || !strcmp(cfg->path,"/audio/6/a") || !strcmp(cfg->path,"/play/123") || !strcmp(cfg->path,"/play/7") || !strcmp(cfg->path,"/sync") || !strcmp(cfg->path,"/sync/2/a")));
     if (mode == OOM) return NULL;
     client = (struct fake_client){.active=true, .post=post};
     if (streaming) {
@@ -552,6 +552,8 @@ static void test_learning(void)
     char data[4];
     assert(link_download("/learn/deck",data,sizeof data)==4 && !memcmp(data,"2 15",4));
     assert(link_download("/learn/deck/other",data,sizeof data)==-1);
+    assert(link_download("/recordings/permission",data,sizeof data)==4);
+    assert(link_download("/recordings/permission/other",data,sizeof data)==-1);
     assert(!link_upload_learning(NULL,2) && !link_upload_learning(json,0));
     assert(!link_upload_learning(json,513));
     assert(link_upload_learning(json,2)==200 && !agent.active);

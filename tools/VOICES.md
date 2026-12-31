@@ -14,11 +14,24 @@
 
 Set `BABYBOX_VOICE_PRESET` to `gentle` (default), `bright` or `calm`. eSpeak NG varies voice, pitch and speed. Piper Chaowen has a single speaker, so these presets adjust speaking rate. Doubao uses the voice configured for your account.
 
-After changing environment variables, recreate the Studio container or restart the local service. Invalid settings and engine failures return errors without switching to a paid provider. Keep replies brief. Dynamic speech accepts up to 120 characters and the device supports up to 20 seconds of audio per reply.
+## Preview and choose a voice
 
-## Select a voice in the launcher
+In Docker Studio open **使用指南 → 试听小特的回答**. Choose a preset, a test phrase and **试听**. Try the duck sentence, numbers, a question or characters with multiple pronunciations. No device is needed. These selections change dynamic replies only. Python `--local` and Studio Lite have no speech services.
 
-From the BabyBox root, run `python3 babybox.py --preset bright` for the bright eSpeak NG preset. Run `python3 babybox.py --offline-voice --preset gentle` for local neural speech synthesis and recognition. Both commands start Studio. Spoken replies also need a configured device and conversation service. For home deployments, keep `--lan` and the host address in your command. The launcher uses command-line options. Use the environment variables above when deploying Studio directly.
+| Try | From the project root | Outcome |
+| --- | --- | --- |
+| Lightweight synthesis | `python3 babybox.py` | eSpeak NG. Recognition and chat default to off |
+| Neural speech only | `python3 babybox.py --voice piper` | Download or verify Chaowen |
+| Local recognition and lightweight speech | `python3 babybox.py --asr vosk --voice espeak` | Test Mandarin recognition with a bundled sample |
+| Both local models | `python3 babybox.py --offline-voice` | Vosk and Piper. [Configure chat separately](studio/PROVIDERS.md) |
+
+These examples assume no provider environment variables are set. At home, retain your original `--lan` and address when recreating the container. Use either the `--offline-voice` shortcut or individual flags. The latter override `BABYBOX_ASR` and `BABYBOX_VOICE`. Failures do not trigger a paid fallback.
+
+**Save a choice.** Select **使用此预设** to test and save it in the Studio media volume. It applies on the next reply and survives restarts with the same volume. Engines have separate choices. Previews leave your settings intact. Priority from highest to lowest is `--preset`, `BABYBOX_VOICE_PRESET`, the saved choice and the gentle default. For example, `python3 babybox.py --preset bright` locks the bright preset. Other presets are still available for preview. Remove both locks and recreate the container to restore the saved choice. Refresh with **重新读取** if two tabs disagree.
+
+**Check readiness.** Click **检查本地服务** for separate recognition, chat and synthesis results. Disabled and skipped services have no passing result. See the [provider checks](studio/PROVIDERS.md) for privacy and troubleshooting. Timings measure the Studio test only. Verify microphone and speaker performance on the physical device.
+
+**Limits.** Device requests to `/speak` accept up to 60 characters and at most 256 UTF-8 bytes. The standalone synthesis function accepts 120 characters. Audio is limited to 20 seconds in both cases. Both local engines convert numbers into Mandarin words before synthesis. Four or more digits are read individually. Check actual pronunciation before using generated audio in a lesson.
 
 ## Install local models
 
@@ -62,6 +75,29 @@ python3 -c "import tts; print(tts.provider(), len(tts.synthesize('小球滚下�
 
 Studio uses Mandarin pinyin and tones. It handles Chinese text, digits and common punctuation. It may skip some foreign text, symbols or rare characters and may pick the wrong reading for a character with multiple pronunciations. For pronunciation practice, use the course's reviewed reading index.
 
+## Optional local speakers
+
+The default Piper download has one speaker, Chaowen. The three presets change its speed. You can add trusted, licensed Mandarin models with one or more speakers. Studio never downloads additional voices. Verify provenance, usage rights and model safety independently. Checksums only detect changed files.
+
+1. In your private directory (`~/.babybox/demo/private` or `~/.babybox/lan/private` by default), create `voices/`. Put `spring.onnx`, `spring.onnx.json` and `manifest.json` together in it. Use ordinary files, with read access for Studio. Keep these files private.
+2. Replace both placeholders below with the approved files’ lowercase SHA-256 digests (64 characters each). Use speaker IDs from the actual model. For a single speaker, keep only ID 0. Give each speaker a distinct short display name.
+3. Recreate the container with `BABYBOX_EXTRA_VOICES=1 python3 babybox.py --voice piper`, retaining any other flags you use. In Studio, preview the speaker and speed separately. Remove `--preset` and `BABYBOX_VOICE_PRESET` before saving a choice. A preset lock always uses Chaowen.
+4. After editing files, recreate Studio and check again. An invalid manifest, file or checksum disables the extra list. If a saved speaker disappears, choose and save another speaker before using dynamic replies.
+
+```json
+{
+  "version": 1,
+  "models": [{
+    "id": "spring",
+    "modelSha256": "<SHA-256 of spring.onnx>",
+    "configSha256": "<SHA-256 of spring.onnx.json>",
+    "speakers": [{"id": 0, "name": "春天"}, {"id": 1, "name": "小雨"}]
+  }]
+}
+```
+
+**Compatibility.** Up to six models and 12 listed speakers per model. Model IDs must match `[a-z][a-z0-9_]{0,15}` and the filename stem. Single-file ONNX up to 96,000,000 bytes, JSON metadata up to 64 KiB, manifest up to 16 KiB. Requires `zh_CN`, `pinyin`, Chaowen-compatible syllable and tone IDs, one integer per phoneme, and 16, 22.05 or 24 kHz audio. Use the standard Piper inputs `input`, `input_lengths`, `scales`, plus an int64 vector `sid` for multi-speaker models. The output must be a single float waveform. Studio verifies the graph at first use. Listing a speaker does not establish that its model can synthesize or that pronunciation is correct.
+
 ## Rebuild device audio offline
 
 **For maintainers.** A normal installation uses the bundled audio. Install FFmpeg, NumPy, SciPy, Requests and ONNX Runtime on the build host. Run the following commands from the BabyBox repository root.
@@ -89,9 +125,11 @@ sh tests/run_reading.sh
 
 ## Sources and reproducibility
 
+- [Recognition sample](studio/album-sample.wav) is a local Piper Chaowen rendition of 打开相册 using the gentle preset, stored as mono 16 kHz 16-bit WAV. To reproduce, wrap the PCM from `tts.synthesize('打开相册', preset='gentle')` with a WAV header using the verified local Piper model. Output can vary. Verify the replacement against a real Vosk model before updating the digest in [voice_lab.py](studio/voice_lab.py).
 - `media/prompts/*.mp3` and `media/voices/star.mp3` come from the [local pinyin script](offline_voice.py) and Piper Chaowen. A short synthesized tone ends the recording prompt.
 - `media/music/train.mp3` contains nine seconds of wheel, rail and steam sounds generated from seeded noise by [train.effects()](library/train.py).
 - `media/lab.bin` contains 13 local prompts. The seventh uses the bell impact generated by [ding()](lab/make_audio.py). Public builds use LA01 only. Keep local LA02 extensions and personal forms of address out of public builds.
+- This development build includes `media/explore.bin` with 12 more characters and `media/hints.bin` with [41 advanced prompts](lab/hints.py). The paper boat plays [13 fixed lines](lab/story_lines.py) from `media/story.bin` on Mosaico. Studio voice settings do not change them. The local Piper recording of 打开相册 in `studio/album-sample.wav` has a separate digest in `studio/voice_lab.py`.
 - `media/reading.bin` contains nine starter characters and 13 interactive prompts. Studio's `studio/lesson_assets/voice.zip` contains 1,685 clips indexed by pinyin and tone for 3,635 characters and phrases. The initial release reused 1,684 matching clips from an earlier local Piper bank, regenerated `cang2` from 捉迷藏 and removed unused readings. The optional `--reuse-bank` argument only accepts an older Piper bank with the fingerprint specified in the manifest. A full rebuild needs no older files.
 - The generator checks the model and configuration SHA-256 digests in [offline_voice.json](offline_voice.json). The model repository lists MIT. The [OHF voice dataset](https://github.com/OHF-Voice/voice-datasets) lists CC0. Thanks to its contributors for the Mandarin speech data. This repository excludes model weights, original training data and private voice caches. Individual assets and third-party software retain their respective licenses.
 - [eSpeak NG command reference](https://github.com/espeak-ng/espeak-ng/blob/master/src/espeak-ng.1.ronn) · [Course sources and glyph licenses](studio/LESSONS.md) · [Lab audio format](lab/README.md) · [Reading assets and tests](reading/README.md)

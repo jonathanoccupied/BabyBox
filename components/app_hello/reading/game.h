@@ -23,7 +23,7 @@ typedef struct {
     unsigned starter_size, count, offset, index, distractor, revision;
     unsigned since, frame, praise, retry, seed, rounds;
     phase_t phase;
-    bool right, hint, unsaved, sound_error;
+    bool right, hint, unsaved, sound_error, exploring;
 } lesson_t;
 
 // UI task owns the whole lesson. Deck bytes remain immutable until next round.
@@ -39,5 +39,6 @@ void lesson_draw(const lesson_t *g,uint16_t *pixels,unsigned now);
 void lesson_dispose(lesson_t *g);
 size_t reading_pcm(const reading_cue_t *cue,int16_t **out);
 bool port_read_aloud(const reading_cue_t *cue);
+const uint8_t *port_explore(size_t *length);
 const uint8_t *port_course(size_t *length);
 const uint8_t *port_pictures(size_t *length);

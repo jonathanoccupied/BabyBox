@@ -411,6 +411,9 @@ static void check_targets(void)
 const uint8_t *port_pictures(size_t *n) { *n=0; return NULL; }
 bool lab_chime(void) { return true; }
 
+static int hint_index=-1;
+bool lab_say_hint(unsigned index) { hint_index=(int)index; return index!=40; }
+
 static void expedition(void)
 {
     lab_open(&s,now);
@@ -425,6 +428,7 @@ static void expedition(void)
     tap(403,410);
     assert(s.level==30 && !s.picker);
     tap(422,56);
+    assert(hint_index==8 && !s.sound_error);
     assert(s.hint && lab_back(&s,now) && !s.hint);
     tap(240,56);
     assert(s.picker && lab_back(&s,now) && !s.picker);
@@ -432,7 +436,14 @@ static void expedition(void)
     assert(s.page==LAB_MENU);
     tap(170,55);
     assert(s.page==LAB_ENGINEER);
-    for (int j=1;j<=15;j++) { assert(s.level==j); next_level(); }
+    for (int j=1;j<=15;j++) {
+        assert(s.level==j);
+        tap(422,56);
+        assert(s.hint && hint_index==36+(j-1)/3);
+        assert(s.sound_error==(hint_index==40));
+        assert(lab_back(&s,now));
+        next_level();
+    }
     assert(s.page==LAB_MENU);
     tap(306,56);
     assert(s.journey && s.page==LAB_WATER && s.level==1);

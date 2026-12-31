@@ -39,3 +39,92 @@ test("accept only supported browser media under the size limit", () => {
     {type:"image/jpeg",size:0}, {type:"audio/mpeg",size:101*1024**2}])
     assert.throws(() => mediaKind(file));
 });
+
+import { changes, decodeBackup, encodeBackup, revisionPlan, visibleMarks } from "../tools/studio/lite/records.js";
+import { loadPuzzle, pickStart, sample } from "../tools/studio/lite/rolling.js";
+const motion = JSON.parse(readFileSync("tools/studio/lite/trajectories.json", "utf8"));
+
+test("merge independent tabs; stale edits, stale restores and stale undo fail atomically", () => {
+  const empty = {};
+  const fish = changes(empty, {鱼:"practice"});
+  const hill = changes(empty, {山:"known"});
+  const first = revisionPlan(empty, fish);
+  const both = revisionPlan(first.records, hill);
+  assert.deepEqual(visibleMarks(both.records), {鱼:"practice",山:"known"});
+  assert.deepEqual(visibleMarks(revisionPlan(both.records, first.undo).records), {山:"known"});
+  const stale = changes(empty, {鱼:"known",小:"practice"});
+  assert.throws(() => revisionPlan(both.records, stale), /鱼/);
+  const removed = revisionPlan(both.records, changes(both.records, {鱼:""}));
+  assert.throws(() => revisionPlan(removed.records, first.undo), /鱼/);
+  assert.throws(() => revisionPlan(removed.records, fish), /鱼/);
+  assert.deepEqual(visibleMarks(revisionPlan(removed.records, removed.undo).records), {鱼:"practice",山:"known"});
+});
+
+test("a reading backup has no device data and validates every term and mark before merge", () => {
+  const backup = encodeBackup({鱼:"practice",山:"known"});
+  assert.deepEqual(decodeBackup(rows, backup), {鱼:"practice",山:"known"});
+  for (const invalid of ["", "null", "[]", "{}", backup.replace("鱼", "unknown"),
+    backup.replace("practice", "oops"), backup.replace("鱼", "__proto__"), backup.replace("鱼", "constructor")]) {
+    assert.throws(() => decodeBackup(rows, invalid));
+  }
+});
+
+test("device trajectories stay on the ramp and each goal can be replayed", () => {
+  assert.equal(motion.runs.length,121);
+  assert.equal(pickStart(motion,91,155),0);
+  assert.equal(pickStart(motion,211,340),120);
+  for (const [i,r] of motion.runs.entries()) {
+    assert.equal(r.start,i+91);
+    assert.deepEqual(sample(r,0),r.frames[0]);
+    assert.deepEqual(sample(r,1e5),[240,348]);
+    assert.equal(r.hit,Number(r.peak[0] === 374));
+    assert.ok(r.peak[0] > 240);
+    assert.deepEqual(sample(r,r.event),r.peak);
+    const card={version:1,start:i,goal:r.hit};
+    assert.deepEqual(loadPuzzle(JSON.stringify(card),motion),card);
+    assert.equal(loadPuzzle(JSON.stringify({...card,goal:1-r.hit}),motion),null);
+  }
+  assert.equal(motion.runs[0].hit,1);
+  assert.equal(motion.runs[67].hit,0);
+  for(const bad of ["","null","{}",'{"version":1,"start":-1,"goal":1}',
+    '{"version":2,"start":0,"goal":1}', '{"version":1,"start":"0","goal":1}']) {
+    assert.equal(loadPuzzle(bad,motion),null);
+  }
+});
+
+import { profileFor } from "../tools/studio/lite/profiles.js";
+test("only the family inherits the original storage keys", () => {
+  const family = profileFor(null);
+  assert.equal(family.id, "family");
+  assert.equal(family.puzzleKey, "babybox.puzzle.v1");
+  assert.equal(family.marksDB, "babybox.reading.v2");
+  for (const key of ["puzzleKey", "marksDB"]) {
+    const keys = ["family", "sprout", "star"].map(value => profileFor(value)[key]);
+    assert.equal(new Set(keys).size, 3);
+    assert.equal(profileFor("guest")[key], null);
+    assert.equal(profileFor("unknown")[key], null);
+  }
+});
+
+import { storyPage, nextPage } from "../tools/studio/lite/story.js";
+test("the four turns give the child and family agency and distinct visible endings", () => {
+  const endings = new Set();
+  for (let bits = 0; bits < 16; bits++) {
+    let path = [];
+    for (let i = 0; i < 4; i++) {
+      const current = storyPage(path);
+      assert.equal(current.choices.length, 2);
+      const newPath = nextPage(path, (bits >> i) & 1);
+      assert.equal(path.length, i);
+      path = newPath;
+    }
+    const page = storyPage(path);
+    assert.equal(page.choices.length, 0);
+    assert.ok(page.text.includes(path[0] ? "小鸭" : "灯塔"));
+    assert.equal(page.star, path[3] ? "sky" : path[0] ? "nest" : "tower");
+    endings.add(page.star + page.destination);
+    assert.throws(() => nextPage(path, 0));
+  }
+  assert.equal(endings.size, 4);
+  assert.throws(() => nextPage([], "1"));
+});

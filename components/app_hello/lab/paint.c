@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "art.h"
+#include "family.h"
 #include "levels.h"
 #include "world.h"
 #include <math.h>
@@ -20,7 +21,7 @@ static void controls(const lab_t *g,canvas_t p)
         else for (int i=-1;i<=1;i+=2) line(p,431-9+dir*8,56,422-dir*8,56+16*i,4,WHITE);
         return;
     }
-    if (advanced(g)) {
+    if (advanced(g) && !g->family.enabled) {
         disk(p,422,49,16,WHITE);
         box(p,414,56,16,14,4,WHITE);
         line(p,418,76,426,76,2,WHITE);
@@ -35,9 +36,10 @@ static void controls(const lab_t *g,canvas_t p)
     if (g->page==LAB_MENU) return;
     box(p,112,21,256,72,30,RGB(0xd8d2bf));
     box(p,112,17,256,72,30,WHITE);
-    for (int i=0;i<4;i++)
+    if (!g->family.enabled) for (int i=0;i<4;i++)
         box(p,134+i%2*17,39+i/2*17,13,13,4,i==0 ? CORAL : MINT);
-    int x=LAB_RETRY_X,y=LAB_BUTTON_Y;
+    int x=g->family.enabled ? FAMILY_RETRY : LAB_RETRY_X;
+    int y=g->family.enabled ? FAMILY_ROW : LAB_BUTTON_Y;
     disk(p,x,y+5,37,RGB(0xe8a12d));
     disk(p,x,y,37,RGB(0xffbf26));
     disk(p,x,y,21,WHITE);
@@ -46,9 +48,10 @@ static void controls(const lab_t *g,canvas_t p)
     line(p,x,y-18,x+9,y-18,3,WHITE);
     line(p,x,y-28,x+10,y-18,3,WHITE);
     line(p,x,y-8,x+10,y-18,3,WHITE);
-    x=LAB_NEXT_X;
+    x=g->family.enabled ? FAMILY_PASS : LAB_NEXT_X;
     disk(p,x,y+5,37,RGB(0x008b87));
     disk(p,x,y,37,RGB(0x10b69e));
+    if (g->family.enabled) { family_controls(g,p); return; }
     line(p,x-6,y-14,x+9,y,5,WHITE);
     line(p,x-6,y+14,x+9,y,5,WHITE);
     if (g->solved) {
@@ -284,15 +287,25 @@ static void starts(const lab_t *g,canvas_t p)
 
 static void ramp(const lab_t *g,canvas_t p)
 {
-    box(p,0,0,480,480,0,RGB(0xcbf2ff));
-    cloud(p,171,126);
-    cloud(p,322,83);
+    bool night=g->family.alternate;
+    box(p,0,0,480,480,0,night ? RGB(0x6463a4) : RGB(0xcbf2ff));
+    if (night) {
+        lab_star(p,130,111,11);
+        lab_star(p,145,184,7);
+        lab_star(p,322,118,13);
+        lab_star(p,289,250,9);
+    } else if (!g->family.enabled) cloud(p,171,126);
+    if (!g->family.enabled) cloud(p,322,83);
     disk(p,76,426,155,RGB(0x95e3c3));
     disk(p,391,441,175,RGB(0xa7edc2));
     box(p,0,338,480,142,0,RGB(0x94e3bb));
     if (g->level<=1) track(p);
     else hills(g,p);
-    starts(g,p);
+    if (g->family.enabled) {
+        family_scene(g,p);
+        if (!g->active && !g->held && !g->family.last_peak)
+            target(p,158,(int)lab_track_y(158));
+    } else starts(g,p);
     line(p,421,103,421,183,3,RGB(0xa66144));
     if (g->rang) {
         line(p,365,194,343,182,4,RGB(0xff9454));
@@ -304,6 +317,22 @@ static void ramp(const lab_t *g,canvas_t p)
     int swing=g->rang && g->active ? (abs(t-180)-90)/10 : 0;
     lab_bell(p,421,217,100,swing);
     lab_ball(p,(int)g->x,(int)g->y,g->level<=1 ? 98 : 82);
+}
+
+// An empty library still offers a playable local story, even without
+// the font or the network. No media identifiers are reserved for this.
+void lab_story(uint16_t *p)
+{
+    lab_t g={.family={.enabled=true,.alternate=true},.x=91,.y=155};
+    ramp(&g,p);
+    disk(p,58,56,37,WHITE);
+    line(p,72,56,40,56,4,INK);
+    line(p,40,56,54,42,4,INK);
+    line(p,40,56,54,70,4,INK);
+    disk(p,424,58,30,RGB(0xffc120));
+    disk(p,434,48,28,RGB(0x6463a4));
+    box(p,127,397,226,66,30,WHITE);
+    for (int i=0;i<21;i++) line(p,156+i,417+i*2/3,156+i,445-i*2/3,1,MINT);
 }
 
 static void splash(canvas_t p,int x,int surface,unsigned ms)
@@ -384,7 +413,10 @@ static void balance(const lab_t *g,canvas_t p)
     box(p,0,383,480,97,0,RGB(0x98dfb6));
     box(p,150,333,180,20,10,RGB(0x7bc79b));
     lab_beam(p,g,false);
-    if (g->level>=2 && !g->solved) {
+    if (g->family.enabled) {
+        arrow(p,369,136,1,RGB(0xf48348));
+        arrow(p,369,136,-1,RGB(0xf48348));
+    } else if (g->level>=2 && !g->solved) {
         int side=g->moving_side;
         int moment=g->blocks[1-side]*g->arm[1-side]-g->blocks[side]*g->arm[side];
         int dir=(moment>0)==side ? 1 : -1;

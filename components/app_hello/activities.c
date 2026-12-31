@@ -13,9 +13,22 @@ static void save_award(struct app_hello *c,int page)
     }
 }
 
-void activity_lab(struct app_hello *c,bool enter)
+void activity_lab(struct app_hello *c,action_t enter)
 {
     lab_t *g=&c->lab;
+    if (enter==OPEN_STORY) {
+        story_begin(&c->story,c->entered);
+        return;
+    }
+    if (c->story.active) {
+        story_draw(&c->story,&c->caption,c->pixels);
+        return;
+    }
+    if (enter==OPEN_FAMILY) {
+        bool ok=lab_card(&c->family_card,false);
+        lab_family(g,c->entered,ok ? c->family_card : UINT32_MAX);
+        return;
+    }
     if (enter) {
         lab_welcome(g,c->entered);
         if (!lab_progress(c->awards,0)) fprintf(stderr,"Lab progress unavailable\n");
@@ -23,6 +36,11 @@ void activity_lab(struct app_hello *c,bool enter)
             if (c->unsaved_awards&(1u<<i)) save_award(c,i);
         memcpy(g->completed,c->awards,sizeof c->awards);
         return;
+    }
+    if (g->family.save) {
+        g->family.save=false;
+        g->family.save_failed=!lab_card(&g->family.card,true);
+        if (!g->family.save_failed) c->family_card=g->family.card;
     }
     if (lab_earned(g)) {
         uint32_t bit=1u<<(g->level-1);
@@ -72,9 +90,43 @@ static void refresh(struct app_hello *c)
     controller_paint(c,port_now());
 }
 
+static void story_contact(struct app_hello *c,int x,int y,bool pressed)
+{
+    story_t *s=&c->story;
+    gesture_t *g=&c->gesture;
+    unsigned now=port_now();
+    story_hit_t hit=toy_on_panel(x,y) ? story_hit(s,x,y) : STORY_NONE;
+    if (!g->down) {
+        if (!pressed) return;
+        if (c->has_tapped && now-c->last_tap<180) {
+            c->ignore_press=true;
+            return;
+        }
+        *g=(gesture_t){.x=x,.y=y,.down=true};
+        s->pressed=hit;
+        if (hit) redraw_activity(c);
+        return;
+    }
+    // A child can hold an illustration, or leave it to cancel the gesture.
+    story_hit_t target=s->pressed;
+    if (hit!=target) {
+        s->pressed=STORY_NONE;
+        if (target) redraw_activity(c);
+    }
+    if (pressed) return;
+    *g=(gesture_t){0};
+    s->pressed=STORY_NONE;
+    if (!target || hit!=target) return;
+    c->has_tapped=true;
+    c->last_tap=now;
+    if (target==STORY_HOME) controller_home(c);
+    else if (story_choose(s,target,now)) redraw_activity(c);
+}
+
 void activity_touch(struct app_hello *c,int x,int y,bool pressed)
 {
-    if (!c->settings.visible) lab_contact(c,x,y,pressed);
+    if (!c->settings.visible && c->story.active) story_contact(c,x,y,pressed);
+    else if (!c->settings.visible) lab_contact(c,x,y,pressed);
     else if (settings_contact(&c->settings,x,y,pressed)) {
         if (!c->settings.visible) port_settings(false,c->state);
         refresh(c);
@@ -110,7 +162,7 @@ bool activity_tick(struct app_hello *c,unsigned now)
     }
     screen_t page=toy_page(c->state);
     lab_t *g=&c->lab;
-    bool experiment=page==LABORATORY && g->page!=LAB_MENU && !s->visible &&
+    bool experiment=page==LABORATORY && !c->story.active && g->page!=LAB_MENU && !s->visible &&
                     !g->hint && !g->picker && !(advanced(g) && g->solved);
     bool busy=c->gesture.down || s->target || c->page.active || c->state.saving ||
               c->state.mic==RECORDING || c->state.mic==COMMAND || c->state.prompt ||
@@ -121,7 +173,7 @@ bool activity_tick(struct app_hello *c,unsigned now)
                  !c->state.paused && !c->state.ended;
     settings_idle(s,now,busy,playing || c->unsaved_awards ||
                   port_thinking() || port_preparing_reply());
-    bool active=experiment && !s->asleep;
+    bool active=experiment && !s->asleep && !g->family.enabled;
     int tilt=prefs_tilt(active);
     motion_sample_t axes=prefs_motion(active && g->page==LAB_BALANCE && g->level>=13 && g->level<=21);
     if (active && advanced(g)) {
@@ -135,6 +187,7 @@ bool activity_tick(struct app_hello *c,unsigned now)
         }
     }
     if (s->visible || s->asleep) return true;
+    if (c->story.active && story_tick(&c->story,now)) redraw_activity(c);
     if (experiment) {
         if (abs(tilt-s->last_tilt)>=12) {
             s->activity=now;

@@ -72,6 +72,8 @@ action_t toy_hit(toy_t s, int x, int y)
     if (toy_page(s)==HOUSE) {
         int dx=x<240?x:479-x, dy=y<240?y:479-y;
         if ((x-240)*(x-240)+(y-240)*(y-240)<=76*76) return WAKE;
+        if ((x-240)*(x-240)+(y-80)*(y-80)<=61*61) return OPEN_FAMILY;
+        if ((x-240)*(x-240)+(y-400)*(y-400)<=61*61) return OPEN_STORY;
         if (x<70 && y>=206 && y<274) return OPEN_LAB;
         if (x>=410 && y>=206 && y<274) return BROWSE_MESSAGES;
         if (dx<9 || dy<9 || dx>236 || dy>236) return IGNORE;
@@ -189,7 +191,8 @@ toy_t toy_next(toy_t s, action_t action, unsigned token, int tracks)
     s.fx=IDLE;
     if (action>=FINISHED && action<=AUTO_STOP && token!=s.token) return s;
     if (s.screen==LESSON || s.screen==LABORATORY) return action==HOME ? stop(s) : s;
-    if (action==OPEN_LAB && toy_page(s)==HOUSE)
+    if (((action==OPEN_LAB || action==OPEN_STORY) && toy_page(s)==HOUSE) ||
+        (action==OPEN_FAMILY && (toy_page(s)==HOUSE || toy_page(s)==GALLERY)))
         return (toy_t){.screen=LABORATORY,.mic=MUTE,.fx=STOP,.token=s.token+1};
     if (action==READING && toy_page(s)==HOUSE)
         return (toy_t){.screen=LESSON,.mic=MUTE,.fx=STOP,.token=s.token+1};

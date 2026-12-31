@@ -84,11 +84,27 @@ iris_python="$PWD/.tools/iris-bundle/bin/python"
 idf.py -C "$app" -D IDF_TARGET=esp32s31 -D "ESP_IRIS_PYTHON=$iris_python" reconfigure
 ```
 
+**Check this development build.** Look for a red ball above the bear and a paper boat below. Tap the boat, then the duck, fog, firefly and sky. Look for the star’s reflection, tap the speaker to repeat the line and tap the house to leave. Keep the UI, application and resources together in a full bundle from one build, even if two builds share the same version number.
+
 The preview runs the native C interface. The first command performs a three-second smoke test. The second starts the interactive preview. Open the URL printed in the terminal to try touch input, back navigation, page changes and learning activities. Press Ctrl+C to exit. Check the microphone, speaker, display refresh, Wi-Fi and persistent storage separately on real hardware.
 
 ```bash
 python3 mosaico.py project sim --project "$app" --headless --duration 3
 python3 mosaico.py project sim --project "$app" --interactive
+```
+
+**Optional silent story check.** From the SDK root, start the simulator as shown below. This process decodes reading, lab and story speech and logs sample counts without opening a speaker. Other runs keep their usual audio settings.
+
+```bash
+mkdir -p "$app/build-tests"
+BABYBOX_SIM_SILENT=1 python3 mosaico.py project sim --project "$app" --interactive 2>&1 | tee "$app/build-tests/story-sim.log"
+```
+
+In another terminal at the SDK root, use an environment with Playwright, Pillow and Chrome. Substitute the local URL printed by the simulator. Leave the preview untouched while the test checks all 16 routes, speech lengths for 13 captions, alternate endings, replay, back and exit. Press Ctrl+C in the original terminal when done.
+
+```bash
+cd projects/babybox
+python3 tests/story_touch.py --url http://127.0.0.1:3222/ --sim-log build-tests/story-sim.log
 ```
 
 Build the application and the full system update bundle. The bundle includes models and local media. Building it leaves the device untouched.
@@ -98,7 +114,10 @@ python3 "$runner" --project "$app" build
 cmake --build "$app/build" --target system-update-bundle
 bundle="$app/build/babybox-system-update.irisfw"
 test -s "$bundle"
+python3 "$app/tools/check_bundle.py" "$bundle" --version 2.1.0-dev
 ```
+
+The development build moves the illustrations to the read-only content partition. Use the entire matching bundle. Mixing versions or flashing just the application can break reading. The final command checks local partition targets, capacity, hashes and application version. It cannot authenticate a publisher. Use a fresh build directory per version to avoid inheriting old sdkconfig settings.
 
 Keep any build that uses a household header private. Never publish raw build directories, logs or debug symbols. Check any release candidate for local paths, private addresses, certificates, credentials and personal media.
 

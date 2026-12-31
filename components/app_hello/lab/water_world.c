@@ -194,6 +194,7 @@ static void harbor(const lab_t *s,canvas_t p)
     }
     for (int i=0;i<5;i++) line(p,24+i*96,292,57+i*96,292,3,WHITE);
     for (int i=0;i<2 && v[BEAM+i];i++) boat_draw(&s->world,p,i);
+    if (s->family.enabled) lab_item(p,2,315,(int)s->world.f[0]-15,42);
     if (v[PICKED]) crate(p,s->last_x,s->last_y,20,v[MASS+v[SELECTED]]);
 }
 
@@ -441,7 +442,10 @@ static void sail_draw(const lab_t *s,canvas_t p)
 void water_init(lab_t *s)
 {
     if (s->level<4 || s->level>30) return;
-    if (s->level<13) boat_init(s);
+    if (s->level<13) {
+        boat_init(s);
+        if (s->family.enabled) s->world.v[LOAD]=1+s->family.alternate;
+    }
     else if (s->level<22) lock_init(s);
     else {
         char start=route(s)->start;
@@ -472,6 +476,9 @@ void water_step(lab_t *s)
     bool match=s->level<13 ? boat_step(w,action) : s->level<22 ? lock_step(s,action) : sail_step(s);
     if (!match || (s->held && s->level<22)) w->v[SETTLED]=0;
     else if (++w->v[SETTLED]>=15) s->solved=true;
+    if (s->family.enabled && !s->held && !match &&
+        fabsf(w->f[0]-deck(w->v,0,cargo(w->v,0)))<.01f && fabsf(w->f[2])<.01f)
+        s->active=false;
 }
 
 void water_draw(const lab_t *s,canvas_t p)

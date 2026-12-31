@@ -437,3 +437,28 @@ progress { width:100%; accent-color:var(--blue) }
 @media(prefers-reduced-motion:reduce) {
   *,*:before,*:after { transition:none!important; animation:none!important }
 }
+
+/* A local preview and a per-service check are separate parent actions. */
+#voice-picker { margin:18px 0; padding:16px; border-radius:20px; background:#edf8f3 }
+#voice-selected { margin-top:6px; color:var(--teal); font-weight:650 }
+#voice-kind,#voice-scope,#voice-feedback { margin-top:6px; overflow-wrap:anywhere }
+.voice-fields { display:grid; grid-template-columns:minmax(100px,1fr) minmax(0,2fr); gap:10px; margin:14px 0 }
+.voice-fields label { min-width:0 }
+#voice-speaker-label { margin-top:12px }
+#voice-speaker { font-size:16px }
+.voice-fields select { background:white; font-size:16px; padding:0 6px; text-overflow:ellipsis }
+.voice-buttons { display:flex; flex-wrap:wrap; gap:10px }
+#voice-audio { width:100%; height:44px; margin-top:12px }
+.voice-report { font-size:14px; line-height:1.55; margin-top:10px }
+.voice-report div { display:grid; grid-template-columns:40px minmax(0,1fr); gap:8px; padding:9px 0; border-bottom:1px solid var(--line) }
+.voice-report dt { color:var(--navy); font-weight:650 }
+.voice-report dd { color:var(--muted); overflow-wrap:anywhere }
+.voice-report dd[data-state=ok] { color:var(--teal) }
+.voice-report dd[data-state=error],#voice-feedback[data-state=error] { color:var(--red) }
+#voice-lab .service-heading { margin-top:20px; flex-wrap:wrap }
+@media(max-width:490px) {
+  .voice-fields { grid-template-columns:1fr }
+  #voice-picker { padding:13px }
+  .voice-buttons button { flex:auto }
+  #voice-lab .service-heading { gap:8px }
+}

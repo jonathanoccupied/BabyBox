@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "gallery.h"
+#include "lab/lab.h"
 #include <string.h>
 
 enum {
@@ -198,7 +199,12 @@ static void draw_page(gallery_sheet_t *s,uint16_t *pixels)
     indicator(s,pixels);
     s->loaded=0;
     if (!s->list->count) {
-        for (int i=-1;i<=1;i++) box(pixels,226+i*42,226,28,28,14,i ? WHITE : GOLD);
+        const char *const empty[]={"还没有视频","还没有音乐","还没有照片","还没有留言"};
+        lab_story(pixels);
+        caption_label(s->player->font,pixels,180,43,120,24,empty[index_of(s->list->kind)],
+                      WHITE,0x6314,LABEL_BOLD);
+        caption_label(s->player->font,pixels,194,418,144,24,"陪小熊玩",0x1149,WHITE,LABEL_BOLD);
+        indicator(s,pixels);
         return;
     }
     populate(s,pixels,true);

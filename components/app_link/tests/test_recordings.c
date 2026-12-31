@@ -12,7 +12,13 @@
 #include "recording_sync.c"
 
 static int count, attempts, reads;
-static bool ready, online, playing, accepted, broken;
+static bool ready, online, playing, accepted, broken, permitted;
+int link_download(const char *path,void *dst,size_t capacity)
+{
+    assert(!strcmp(path,"/recordings/permission") && capacity>=5);
+    memcpy(dst,permitted ? "allow" : "deny!",5);
+    return 5;
+}
 static char ids[6][33];
 static unsigned shift;
 uint32_t app_media_message_identity(unsigned ordinal) { return ordinal+1+shift; }
@@ -57,6 +63,10 @@ int main(void)
     recording_sync_step(true);
     assert(!reads);
     playing=false;
+    recording_sync_step(true);
+    assert(!reads && !attempts);
+    permitted=true;
+    archive.wait=0;
     recording_sync_step(true);
     assert(attempts==1);
     accepted=true;

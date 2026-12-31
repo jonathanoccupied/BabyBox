@@ -8,6 +8,20 @@
 
 **A Mandarin learning box, a hands-on science lab and a family media player for ESP-Mosaico.** Pick 鱼 (*yú*, fish) from two characters. Try floating a toy boat. Ask the bear why steel ships float, then record your own explanation for someone at home.
 
+### Start on Mosaico · 2.1.0-dev
+
+**Tap the paper boat below the bear.** A Mandarin voice asks where to take a fallen star. Choose the lighthouse or the duck. When fog rolls in, will you ring a bell or follow a firefly? Each scene waits for a picture choice. Tap the speaker to listen again or the house to leave. No reading, account, microphone or Studio required.
+
+<img src="docs/assets/device-story-home.png" width="32%" alt="Paper boat below the bear"> <img src="docs/assets/device-story.png" width="32%" alt="Choose a lighthouse or a duck"> <img src="docs/assets/device-story-ending.png" width="32%" alt="The duck follows a reflection home">
+
+These are native Mosaico simulator captures. Tap the **red ball above the bear** for five toys, the **book** for two packs of 21 characters in total or the **flask** for 135 experiments with 41 spoken hints in the advanced levels. [Family activities](docs/LEARN.md)
+
+**Choose your version.** These additions require a [complete development build](docs/BUILD.md) from this branch. The published **v2.0.0** download and its USB wizard below predate them. Home pairing requires a private build. [Validation status](docs/QUALITY.md)
+
+**Parent preview.** Open `BabyBox-Lite.html` to try the ball challenge and story in a browser or organize reading cards. Progress stays separate from the device. To build it from source, run `npm ci && npm run build:offline` with Node.js 24 and Python 3.10+ from the root. The first build needs internet access. Open `build-release/BabyBox-Lite.html` and export important marks for backup.
+
+### Use the published release
+
 [Download the offline firmware](https://github.com/jonathanoccupied/BabyBox/releases/latest) · [Download Studio source (ZIP)](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip) · [Try Studio on a computer](#try-studio-without-a-device) · [Explore all features](docs/FEATURES.md)
 
 - **On the box** — nine starter characters, all 135 experiments, local messages and fixed voice commands work offline.

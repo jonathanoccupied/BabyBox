@@ -26,6 +26,9 @@ class TreeTest(unittest.TestCase):
             if element.get("image") in ("art/lab.png","art/reading-voice.png","art/reading-book.png"):
                 self.assertEqual(roots.get(parent),"home")
         self.assertEqual(found,set(owner))
+        story, = [o for o in objects if o.get("image")=="art/story.png"]
+        self.assertEqual(roots[story["parent"]],"home")
+        self.assertEqual([story[k] for k in ("x","y","w","h")], [178,338,124,124])
 
 
 if __name__ == "__main__":

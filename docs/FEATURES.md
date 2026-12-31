@@ -6,9 +6,11 @@
 
 A child can start with a picture card, change a ramp until a ball rings a bell, and record an explanation for someone else to hear. Parents choose what goes on the box. The setups below show where each feature runs.
 
+**Development build.** On Mosaico, tap the paper boat below the bear for a narrated story with four endings or the red ball above the bear for five toys. Parents can preview the ball challenge and story in `BabyBox-Lite.html`. Offline reading rotates between packs of 9 and 12 characters. Advanced experiments have 41 new spoken hints. Studio has [voice checks and previews](../tools/studio/PROVIDERS.md). [Version differences](QUALITY.md)
+
 | Setup | What you can try | What you need |
 | --- | --- | --- |
-| Standalone box | Nine starter characters, 135 experiments, local recording and playback, wake phrase and fixed Mandarin commands | ESP-Mosaico and the [generic system update](https://github.com/jonathanoccupied/BabyBox/releases/latest) |
+| Standalone v2.0.0 box | Nine starter characters, 135 experiments, local recording and playback and fixed Mandarin commands | ESP-Mosaico and the [generic system update](https://github.com/jonathanoccupied/BabyBox/releases/latest) |
 | Studio demo | Browse the course and try importing media, even without a board | Python 3.10+, Docker with Compose v2.20+ and `python3 babybox.py` |
 | Native demo | Edit media and preview the course on one Mac or Linux machine | [Local Python without Docker](INSTALL.md) |
 | Studio Lite | Mark and print reading cards or organize browser-local files | [Deploy to Cloudflare](CLOUDFLARE.md) |
@@ -42,7 +44,7 @@ Tap Xiaote, the bear on the home screen. With firmware built from `main`, you ca
 
 - **Video and photos.** Tap the TV. Swipe sideways between video, music, photos and messages, and vertically to change pages. Tap a thumbnail in the four-tile grid. Swipe up or down in full screen to switch items. Tap the center of a video to pause or resume. Tap elsewhere for the back arrow. Swipe right from the left edge of a list to go home.
 - **Music and stories.** Tap the headphones. A tap on a row plays, pauses or resumes it. Music advances through the list and can keep playing at home or over photos. During the current boot the box remembers up to 16 interrupted songs if their media versions still match. A message plays once.
-- **Recordings.** Tap the microphone on the home screen and then the large microphone to start. Tap to finish or let the box stop after speech ends, up to 20 seconds. Listen back immediately. Swipe left from home to find the newest recordings first, with durations and waveforms. Local recordings are unencrypted. Pairing can copy existing messages to Studio.
+- **Recordings.** Tap the microphone on the home screen and then the large microphone to start. Tap to finish or let the box stop after speech ends, up to 20 seconds. Listen back immediately. Swipe left from home to find the newest recordings first, with durations and waveforms. Local recordings are unencrypted. In this build a parent must opt in under 使用指南 → 盒子里的留言 to back up existing and future recordings. Older builds may upload automatically. [Privacy details](PRIVACY.md)
 - **Content.** The public package has no family video, photo collection or song catalog. A paired box can stream media and play available cached copies offline. Large items may only stream. A successful sync updates the catalog of up to 256 enabled items.
 
 ### Learn to read and experiment

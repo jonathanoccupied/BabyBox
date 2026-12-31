@@ -65,7 +65,7 @@ class Endpoints(unittest.TestCase):
     def test_setup_safe_and_speech(self):
         self.call("GET", "/api/setup", status=401)
         status = json.loads(self.call("GET", "/api/setup", self.parent))
-        self.assertEqual(set(status), {"paired","demo","voice","ai","asr"})
+        self.assertEqual(set(status), {"paired","demo","voice","ai","asr","sound"})
         self.assertTrue(status["paired"])
         self.assertEqual(status["ai"], "off")
         self.assertTrue(self.call("GET", "/assets/cub.png", self.parent).startswith(b"\x89PNG"))
@@ -88,14 +88,118 @@ class Endpoints(unittest.TestCase):
         with patch("server.tts.synthesize",side_effect=RuntimeError):
             self.call("POST","/speak",headers,body,503)
 
+    def test_parent_voice_lab_rejects_untrusted_input_and_never_pairs(self):
+        (self.root/"paired").unlink()
+        check="/api/voice/check/"
+        preview="/api/voice/preview/bright"
+        save="/api/voice/preset"
+        self.call("POST",check+"asr",status=401)
+        self.call("POST",check+"asr",{"Authorization":self.parent["Authorization"]},status=403)
+        self.call("POST",preview,{**self.parent,"Origin":"https://example.com"},status=403)
+        self.call("POST",preview,self.parent,b"arbitrary prompt",400)
+        self.call("POST",preview+"?text=abc",self.parent,status=400)
+        self.call("POST",preview+"/unsafe",self.parent,status=404)
+        self.call("POST",check+"unknown",self.parent,status=404)
+        self.call("PUT",save,self.parent,b"{}",415)
+        headers={**self.parent,"Content-Type":"application/json"}
+        for data in (b"{}",b"[]",b'{"preset":"bright","previous":"gentle","fake":1}',
+                     b'{"preset":"bright","previous":"gentle","preset":"calm"}'):
+            self.call("PUT",save,headers,data,400)
+        self.call("PUT",save,headers,b"1"*300,413)
+        self.assertEqual(json.loads(self.call("POST",check+"ai",self.parent))["state"],"off")
+        self.assertEqual(json.loads(self.call("POST",check+"asr",self.parent))["state"],"off")
+        with patch("tts.synthesize",return_value=b"ab"*12000):
+            res=self.call("POST",preview,self.parent)
+            with wave.open(BytesIO(res)) as wav:
+                self.assertEqual(wav.getframerate(),16000)
+            self.assertEqual(json.loads(self.call("POST",check+"voice",self.parent))["state"],"ok")
+            payload=b'{"preset":"bright","previous":"gentle"}'
+            result=json.loads(self.call("PUT",save,headers,payload))
+            self.assertEqual(result["preset"],"bright")
+            self.call("PUT",save,headers,payload,409)
+            config=json.loads(self.call("GET","/api/setup",self.parent))
+            self.assertFalse(config["paired"])
+            self.assertEqual(config["sound"]["preset"],"bright")
+        self.http.local_only=True
+        self.call("POST",preview,self.parent,status=404)
+        self.http.local_only=False
+        (self.root/'paired').write_text(hashlib.sha256(bytes.fromhex(self.key)).hexdigest())
+        self.http.is_toy=True
+        self.call("POST",preview,self.toy,status=404)
+
+    def test_speech_device_request_boundary(self):
+        self.http.is_toy=True
+        headers={**self.toy,"Content-Type":"text/plain"}
+        with patch("tts.synthesize",return_value=b"ab"*100) as synth:
+            for n,code in ((59,200),(60,200),(61,400),(85,400),(86,413)):
+                self.call("POST","/speak",headers,("鱼"*n).encode(),code)
+            for n,code in ((255,400),(256,400),(257,413)):
+                self.call("POST","/speak",headers,b"a"*n,code)
+            self.assertEqual(synth.call_count,2)
+
     def post_recording(self, pcm, status=200, path=None):
         headers = {**self.toy, "Content-Type": "application/octet-stream"}
         response = self.call("POST", path or self.recording, headers, pcm, status)
         if status == 200:
             self.assertEqual(response, b'{"saved":true}')
 
-    def test_recording_private_exact_audio_and_idempotent(self):
+    def allow_backup(self):
+        self.http.is_toy = False
+        url = '/api/recording-backup'
+        before = json.loads(self.call("GET", url, self.parent))
+        headers = {**self.parent,"Content-Type":"application/json"}
+        payload = json.dumps(dict(revision=before["revision"],enabled=True))
+        after = json.loads(self.call("PUT", url, headers, payload))
+        self.assertTrue(after["enabled"])
         self.http.is_toy = True
+        return before, after
+
+    def test_backup_durability_and_failed_writes(self):
+        policy = self.app.recording_policy
+        owner = self.app.pairing()
+        choice = dict(enabled=True,revision=policy.status(owner)["revision"])
+        with patch("recording_policy.os.fsync",side_effect=OSError("disk full")):
+            with self.assertRaises(OSError):
+                policy.save(owner,choice)
+        self.assertFalse(policy.status(owner)["enabled"])
+        with patch("recording_policy.os.fsync") as sync:
+            allowed = policy.save(owner,choice)
+            self.assertEqual(sync.call_count,2 if hasattr(server.os,"O_DIRECTORY") else 1)
+        policy.save(owner,dict(enabled=False,revision=allowed["revision"]))
+        reloaded = server.Application(self.root,self.catalog,None)
+        self.assertFalse(reloaded.recording_policy.status(owner)["enabled"])
+
+    def test_private_recording_choice_before_transfer(self):
+        url = "/api/recording-backup"
+        policy = "/recordings/permission"
+        self.http.is_toy = True
+        self.assertEqual(self.call("GET", policy, self.toy),b"deny")
+        self.post_recording(b"aa",403)
+        before, after = self.allow_backup()
+        self.assertFalse(before["enabled"])
+        self.assertEqual(self.call("GET",policy,self.toy),b"allow")
+        self.app = server.Application(self.root,self.catalog,None)
+        self.http.app = self.app
+        self.assertEqual(self.call("GET",policy,self.toy),b"allow")
+        self.http.is_toy = False
+        headers = {**self.parent,"Content-Type":"application/json"}
+        choice = json.loads(self.call("GET",url,self.parent))
+        bad = json.dumps(dict(revision=choice["revision"],enabled="false"))
+        self.call("PUT",url,headers,bad,400)
+        body = json.dumps(dict(revision=choice["revision"],enabled=False))
+        self.call("PUT",url,{**headers,"Origin":"https://elsewhere.invalid"},body,403)
+        self.call("PUT",url,headers,body)
+        self.call("PUT",url,headers,body,409)
+        self.http.is_toy = True
+        self.post_recording(b"aa",403)
+        self.assertEqual(self.catalog.manage(),[])
+        self.allow_backup()
+        other = "07"*32
+        (self.root/"paired").write_text(hashlib.sha256(bytes.fromhex(other)).hexdigest())
+        self.assertEqual(self.call("GET",policy,{"X-Toy-Key":other}),b"deny")
+
+    def test_recording_private_exact_audio_and_idempotent(self):
+        self.allow_backup()
         self.app.intent = None  # media-only server
         pcm = b"\x25\xff\x01\x00" * 160000  # exactly 20 seconds
         self.post_recording(pcm)
@@ -120,6 +224,7 @@ class Endpoints(unittest.TestCase):
         self.assertEqual(packet[4:3204], pcm[:3200])
 
     def test_recording_tiny_concurrent_retry_and_distinct_ids(self):
+        self.allow_backup()
         self.http.is_toy = True
         pcm = b"\x18\xf4"
         with ThreadPoolExecutor(max_workers=5) as pool:
@@ -144,6 +249,7 @@ class Endpoints(unittest.TestCase):
         self.http.is_toy = True
         self.call("GET",path,status=403)
         self.call("GET",path,self.toy,status=404)
+        self.allow_backup()
         self.post_recording(b"zz",409)
         self.call("GET",path,self.toy,status=404)
         self.post_recording(pcm)
@@ -170,12 +276,14 @@ class Endpoints(unittest.TestCase):
         (self.root/"paired").write_text(hashlib.sha256(bytes.fromhex("ef"*32)).hexdigest())
         self.call("GET",path,self.toy,status=404)
         self.call("GET",path,{**self.toy,"X-Toy-Audio":"2"},status=404)
+        self.post_recording(pcm,403)
+        self.allow_backup()
         self.post_recording(pcm,409)
         self.call("GET",path,self.toy,status=404)
 
     @patch("server.voice.recognize",return_value="私密预览")
     def test_transcript_only_in_parent_cards_and_owner_endpoint(self, recognize):
-        self.http.is_toy = True
+        self.allow_backup()
         self.post_recording(b"\0\x50" * 3200)
         v2 = {**self.toy, "X-Toy-Audio":"2"}
         path = self.recording + "/info"
@@ -196,7 +304,7 @@ class Endpoints(unittest.TestCase):
 
     def test_recording_permissions_validation_and_quota(self):
         self.call("POST", self.recording, self.parent, b"aa", 404)
-        self.http.is_toy = True
+        self.allow_backup()
         self.call("POST", self.recording, self.parent, b"aa", 403)
         self.call("POST", self.recording, self.toy, b"aa", 415)
         self.call("GET", self.recording, self.toy, status=404)
@@ -302,6 +410,21 @@ class Endpoints(unittest.TestCase):
                     req.app.captions.transcribe.assert_called_once_with(b"ab" * len(arrivals), 8.)
                 else:
                     req.app.captions.transcribe.assert_not_called()
+
+    def test_cloud_asr_receives_only_final_audio_unless_explicitly_enabled(self):
+        self.http.is_toy = True
+        headers = {**self.toy, "Content-Type":"application/octet-stream"}
+        with patch.object(self.app.captions, "transcribe", return_value="完成") as decode, \
+             patch.dict("os.environ", BABYBOX_ASR="doubao", BABYBOX_CLOUD_PREVIEWS="0") as env:
+            result = self.call("POST","/partial",headers,b"ab")
+            self.assertEqual(json.loads(result), {"text":""})
+            decode.assert_not_called()
+            self.call("POST","/partial",{**headers,"X-Toy-Final":"1"},b"abcd")
+            self.assertEqual(decode.call_count,1)
+            self.assertEqual(decode.call_args.args[0],b"abcd")
+            env["BABYBOX_CLOUD_PREVIEWS"] = "1"
+            self.call("POST","/partial",headers,b"ab")
+            self.assertEqual(decode.call_count,2)
 
     def test_only_final_speech_can_take_longer_than_a_preview(self):
         self.http.is_toy = True

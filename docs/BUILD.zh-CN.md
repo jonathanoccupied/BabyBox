@@ -82,11 +82,27 @@ iris_python="$PWD/.tools/iris-bundle/bin/python"
 idf.py -C "$app" -D IDF_TARGET=esp32s31 -D "ESP_IRIS_PYTHON=$iris_python" reconfigure
 ```
 
+**检查本次开发版。** 模拟器首页应有两个圆形入口，小熊上方是红球，下方是纸船。点纸船，选「找小鸭 → 起浓雾 → 跟萤火虫 → 飞上天」，核对水里的倒影。可用小喇叭重听，点房子返回。请勿混用旧版界面、应用或素材。即使版本号相同，也要使用同一次构建的完整包。
+
 预览使用原生 C 界面。第一条命令执行三秒冒烟检查，第二条提供交互预览。在终端给出的地址检查触摸、返回、换页和学习流程，再按 Ctrl+C 退出。麦克风、扬声器、面板刷新、Wi-Fi 和存储持久性仍需真机验证。
 
 ```bash
 python3 mosaico.py project sim --project "$app" --headless --duration 3
 python3 mosaico.py project sim --project "$app" --interactive
+```
+
+**可选，静音跑完纸船故事。** 在 SDK 根目录执行下面第一组命令。这个选项只影响本次模拟器的识字、实验和故事语音。它照常解码，在日志中写入采样数，不打开扬声器。停止模拟器后，正常启动不受影响。
+
+```bash
+mkdir -p "$app/build-tests"
+BABYBOX_SIM_SILENT=1 python3 mosaico.py project sim --project "$app" --interactive 2>&1 | tee "$app/build-tests/story-sim.log"
+```
+
+在另一个终端从 SDK 根目录进入应用。使用装有 Playwright、Pillow 与 Chrome 的环境，把地址改为刚刚输出的本机地址。测试期间不要手动操作预览。脚本逐条核对 16 条路线、13 条字幕对应的语音长度、换结局、重听、返回和退出。完成后在原终端按 Ctrl+C。
+
+```bash
+cd projects/babybox
+python3 tests/story_touch.py --url http://127.0.0.1:3222/ --sim-log build-tests/story-sim.log
 ```
 
 构建应用和完整更新包。包内包含模型和本地媒体，生成后不会自动写入设备。
@@ -96,7 +112,10 @@ python3 "$runner" --project "$app" build
 cmake --build "$app/build" --target system-update-bundle
 bundle="$app/build/babybox-system-update.irisfw"
 test -s "$bundle"
+python3 "$app/tools/check_bundle.py" "$bundle" --version 2.1.0-dev
 ```
+
+开发版把识字插图移入只读素材分区，请使用同一版本的完整更新包。不要单刷应用或混用旧素材。上面最后一条命令检查本地构建的分区目标、容量、摘要和应用版本，不能证明发布者身份。每次切换版本都使用全新的构建目录，避免复用旧的 sdkconfig。
 
 不得公开带家庭头文件的产物、原始构建目录、日志或调试符号。检查待发布包中是否包含本机路径、私有地址、证书、凭据或私人素材。
 

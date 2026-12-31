@@ -2,6 +2,7 @@
 #pragma once
 #include "../captions/caption.h"
 #include "levels.h"
+#include "family.h"
 #include "art.h"
 #include <stdio.h>
 #include <string.h>
@@ -79,6 +80,24 @@ static void lab_labels(const lab_t *s,const caption_t *font,canvas_t p)
     if (s->page==LAB_MENU) {
         label(font,p,168,76,19,"工程师",RGB(0xffdb8b));
         label(font,p,312,76,19,"去探险",RGB(0xa8f2dd));
+        return;
+    }
+    if (s->family.enabled) {
+        const family_t *f=&s->family;
+        static const char *const goals[][2]={
+            {"小熊想听铃","别吵醒小熊"}, {"对准高虚线","对准低虚线"},
+            {"右边翘起来","右边沉下去"}, {"大兔进窗","小兔进窗"},
+            {"往右送信","往左送信"}
+        };
+        const char *hint=f->incompatible ? "旧题已保留" : f->save_failed ? "题目未保存" :
+                         f->handed ? "轮到你啦" : s->page==LAB_BALL ? "点小熊换目标" : "点这里换目标";
+        label(font,p,261,39,24,goals[s->page-1][f->alternate],WHITE);
+        label(font,p,261,69,18,hint,WHITE);
+        int bg=s->page==LAB_BALL ? RGB(0xffe298) : WHITE;
+        label(font,p,82,458,19,"再来",bg);
+        label(font,p,398,458,19,"换人玩",bg);
+        if (family_replay(s)) label(font,p,286,430,21,"回放",WHITE);
+        else label(font,p,263,430,21,"换玩具",WHITE);
         return;
     }
     int first=(s->page-1)*10;

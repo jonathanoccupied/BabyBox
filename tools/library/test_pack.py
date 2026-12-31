@@ -74,6 +74,35 @@ class PackTest(unittest.TestCase):
         path.write_bytes(b'not a course')
         self.invalid()
 
+    def test_course_extension_and_lossless_atlas(self):
+        self.media.mkdir()
+        atlas = self.root / 'pictures.bin'
+        pixels = bytes(range(256)) * 80
+        atlas.write_bytes(pixels)
+        deck = self.media / 'explore.bin'
+        extra = b'HZ01' + struct.pack('<I',12) + bytes(48)
+        deck.write_bytes(extra)
+        entries = self.run_pack('--atlas', str(atlas))
+        self.assertEqual(entries[0], (10, 'explore', extra))
+        self.assertEqual(entries[1][:2], (9, 'pictures'))
+        self.assertEqual(zlib.decompress(entries[1][2]), pixels)
+        for invalid in (b'no', b'HZ01' + bytes(7), b'HZ01' + bytes(512 * 1024)):
+            deck.write_bytes(invalid)
+            self.invalid()
+
+    def test_offline_narrator_is_independent_and_checked(self):
+        self.media.mkdir()
+        path = self.media/'story.bin'
+        clip = struct.pack("<H", 500)+bytes(500)
+        frame = clip+struct.pack("<I", zlib.crc32(clip))
+        story = b"ST01"+frame*13
+        path.write_bytes(story)
+        self.assertEqual(self.run_pack(), [(11, "story", story)])
+        for invalid in [b'LH01'+story[4:],story[0:11]+b'X'+story[12:],story[:-1],
+                        story+b'0',b'ST01'+frame*12,story+bytes(196000)]:
+            path.write_bytes(invalid)
+            self.invalid()
+
     def test_lab_audio(self):
         self.media.mkdir()
         data=b"LA01"+(struct.pack("<H",401)+bytes(401))*13

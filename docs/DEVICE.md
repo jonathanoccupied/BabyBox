@@ -6,6 +6,18 @@
 
 **Use USB today for standalone play.** The public firmware includes nine starter characters, 135 science challenges and the recorder. For media sync or the full course, go straight to the [private build and USB pairing guide](BUILD.md). The public package has no connection to a home server.
 
+## Optional graphical guide in source checkouts
+
+**Experimental. Physical installation and cross-platform support are unverified.** This installs the standalone **v2.0.0 release** only. It excludes features under development. Use a Git checkout containing [install_guide.py](../tools/install_guide.py), Python 3.10+ with Tk, Git, pip and internet access. The SDK path must have no spaces. If using an older archive or missing Tk, see the manual instructions below. The guide uses Simplified Chinese.
+
+From the repository root run `python3 tools/install_guide.py` or `py tools/install_guide.py` on Windows. Opening the window does not access a device.
+
+1. Download and verify the fixed release, or select the file linked below. The guide checks SHA-256 in memory. Keep the previous installer and back up your files yourself.
+2. Connect just one board in Vibe Mode. Click **准备固定版 SDK，检查单台 USB 设备**. This prepares the pinned SDK in `.babybox-install/sdk` under your home directory, starts the project Gateway and reads the USB identity and inventory. Unknown layout hashes, missing v2 compatibility fields and conflicting ownership stop the process. Do not erase a board to work around a failed check.
+3. Review the identifier and endpoint. Confirm the backup, select **核对设备并安装一次** and confirm the final dialog. The guide checks the target again before submitting one system update. Maintain USB and power. Check the bear, spoken prompts and experiments on the box after verification.
+
+**If interrupted**, the guide keeps the local operation ID, target, boot ID and hashes in `.babybox-install/pending.json` and locks out retries. Reopen the guide and select **查询原操作** to verify the original operation. Check the original SDK logs if its identifier is missing. Leave the lock in place and follow the troubleshooting notes below. Never retry manually with an unresolved operation. Keep identifiers and logs private.
+
 ## USB · Install the release without compiling
 
 Use a compatible ESP-Mosaico ESP32-S31 with working Vibe Mode and the 0.2 layout. Back up personal data and keep the previous installer. For a blank board or older layout, start with the [official setup and migration instructions](https://github.com/esp-mosaico/esp-mosaico-vibe/blob/1fbf0f704e8a30d2acdc7d4416d5895cfc96dd45/docs/device-modes.md). Never erase the chip or flash the archive as a raw image.

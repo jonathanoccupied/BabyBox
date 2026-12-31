@@ -3,6 +3,7 @@
 #include "../reading/game.h"
 #include <stdlib.h>
 #include <string.h>
+#include <zlib.h>
 
 // An independent IMA ADPCM stream per cue, low nibble first. Both predictor
 // and index start at zero, so playback never depends on the previous sound.
@@ -103,6 +104,43 @@ static bool play(phrase_t src)
 bool lab_say(lab_cue_t cue)
 {
     return (unsigned)cue<LAB_CUE_COUNT && play(find_cue(cue,false));
+}
+
+static bool play_bank(const uint8_t *p,size_t bytes,const char *header,size_t budget,
+                      unsigned count,unsigned index)
+{
+    if (index>=count || !p || bytes<4 || bytes>budget || memcmp(p,header,4)) return false;
+    p+=4;
+    bytes-=4;
+    phrase_t selected={0};
+    for (unsigned i=0;i<count;++i) {
+        if (bytes<6) return false;
+        unsigned n=p[0]+256u*p[1];
+        if (n<400 || n>16000 || n>bytes-6) return false;
+        if (i==index) {
+            const uint8_t *c=p+2+n;
+            uint32_t expected=c[0] | (uint32_t)c[1]<<8 | (uint32_t)c[2]<<16 | (uint32_t)c[3]<<24;
+            if (crc32(0,p,n+2)!=expected) return false;
+            selected=(phrase_t){p+2,n};
+        }
+        p+=n+6;
+        bytes-=n+6;
+    }
+    return !bytes && play(selected);
+}
+
+bool lab_say_hint(unsigned index)
+{
+    size_t bytes=0;
+    const uint8_t *p=port_lab_hints(&bytes);
+    return play_bank(p,bytes,"LH01",410000,41,index);
+}
+
+bool lab_say_story(unsigned index)
+{
+    size_t bytes=0;
+    const uint8_t *p=port_story_audio(&bytes);
+    return play_bank(p,bytes,"ST01",196000,13,index);
 }
 
 bool lab_chime(void)

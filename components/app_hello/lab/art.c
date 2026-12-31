@@ -201,7 +201,7 @@ void lab_beam(canvas_t p,const lab_t *g,bool small)
             x=x*6/5;
         }
         int desired=g->blocks[1-i]*g->arm[1-i];
-        if (g->level>=2 && n>0 && desired%n==0) {
+        if (g->level>=2 && !g->family.enabled && n>0 && desired%n==0) {
             int aim=desired/n;
             if (aim!=g->arm[i] && aim<=160 && aim>=64 && !(aim%32))
                 slot(block,(i ? aim : -aim)*6/5,-55);

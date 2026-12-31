@@ -16,6 +16,14 @@ typedef struct {
 } world_t;
 
 typedef struct {
+    bool enabled, alternate, handed, prompt, save, incompatible, save_failed;
+    unsigned idle;
+    int start, last_start, last_peak;
+    uint32_t card;
+} family_t;
+
+typedef struct {
+    family_t family;
     world_t world;
     lab_page_t page;
     unsigned last_ms, elapsed_ms, remainder, attempts;
@@ -52,6 +60,7 @@ typedef struct {
     int moving_side, move_fraction;
 } lab_t;
 
+void lab_family(lab_t *lab,unsigned now,uint32_t card);
 void lab_open(lab_t *lab,unsigned now);
 void lab_open_seed(lab_t *lab,unsigned now,unsigned seed);
 void lab_prepare(lab_t *lab,unsigned seed);
@@ -62,6 +71,7 @@ int lab_item_x(const lab_t *lab,int item);
 int lab_waterline(const lab_t *lab,int x); // water surface before ripples
 bool lab_tick(lab_t *lab,unsigned now);
 bool lab_pointer(lab_t *lab,int x,int y,bool pressed,unsigned now);
-bool lab_back(lab_t *lab,unsigned now); // false only when already in menu
+bool lab_back(lab_t *lab,unsigned now); // false when Back leads home
+void lab_story(uint16_t *pixels);
 void lab_draw(const lab_t *lab,uint16_t *pixels);
 float lab_track_y(float x); // center locus of a ball of radius 39

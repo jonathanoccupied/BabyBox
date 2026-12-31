@@ -55,6 +55,37 @@ const uint8_t *port_course(size_t *length)
     return data;
 }
 
+static bool missing_extra;
+const uint8_t *port_explore(size_t *length)
+{
+    static uint8_t deck[DECK_BYTES];
+    if (missing_extra) { *length=0; return NULL; }
+    FILE *f=fopen("media/explore.bin","rb");
+    assert(f);
+    *length=fread(deck,1,sizeof deck,f);
+    assert(!ferror(f) && feof(f) && !fclose(f));
+    return deck;
+}
+
+static void extra_rounds(void)
+{
+    lesson_t test={0};
+    const char *words[]={"鱼","兔","日","大","星","草","叶","鱼"};
+    for (unsigned i=0;i<8;i++) {
+        assert(lesson_start(&test,i*1000));
+        assert(!strcmp(lesson_card(&test)->word,words[i]));
+        assert(test.count==(i>=3 && i<7 ? 12u : 9u));
+        test.phase=COLLECT;
+        test.index=ROUND_SIZE-1;
+    }
+    missing_extra=true;
+    test.offset=6;
+    assert(lesson_start(&test,9000));
+    assert(!strcmp(lesson_card(&test)->word,"鱼"));
+    missing_extra=false;
+    lesson_dispose(&test);
+}
+
 static void check_picture_cards(void)
 {
     FILE *f=fopen("tools/studio/lesson_assets/course.tsv","r");
@@ -154,6 +185,8 @@ int main(void)
     assert(lesson_step(&game,now+26300));
     assert(records==13);
     lesson_dispose(&game);
+    review=false;
+    extra_rounds();
     puts("Reading: lesson, replay, retry, stroke playback, 4 rounds and offline rollover OK");
 }
 

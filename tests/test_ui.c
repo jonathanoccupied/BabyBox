@@ -263,6 +263,7 @@ static void test_home_during_voice_change(void)
 #include "ui_stub/lab_checks.h"
 #include "ui_stub/settings_checks.h"
 #include "ui_stub/adventure_checks.h"
+#include "ui_stub/family_checks.h"
 
 static void test_home_from_media_wake(void)
 {
@@ -723,6 +724,8 @@ int main(void)
     assert(app_hello_create(&bad,NULL)==ESP_GSP_ERR_INVALID_ARG);
     assert(app_hello_destroy(NULL)==ESP_GSP_ERR_INVALID_ARG);
     assert(app_hello_destroy(&bad)==ESP_GSP_ERR_INVALID_ARG);
+    test_family_navigation();
+    test_story_navigation();
     test_gallery();
     test_gallery_updates();
     test_cloud_gallery();
@@ -790,10 +793,3 @@ int esp_gsp_canvas_stop(void *ui,uint16_t id) { (void)ui; (void)id; return 0; }
 void *esp_gsp_timer_create(void *ui,unsigned ms,tick_cb_t cb,void *data)
 { (void)ui; (void)ms; timer_fn=cb; return data; }
 int esp_gsp_timer_delete(void *ui,void *timer) { (void)ui; (void)timer; return 0; }
-
-#include "reading/game.h"
-const uint8_t *port_pictures(size_t *size) { *size=0; return NULL; }
-const uint8_t *port_course(size_t *size) { *size=0; return NULL; }
-bool port_read_aloud(const reading_cue_t *cue) { (void)cue; return true; }
-bool learning_result(const char *word,bool hint,bool preview) { (void)preview;(void)word;(void)hint;return true; }
-size_t learning_deck(void *dst,size_t n,unsigned *rev) { (void)dst;(void)n;(void)rev;return 0; }

@@ -90,6 +90,7 @@ static bool read_levels(const char *path)
 
 bool port_init(void)
 {
+    reading_pc_init();
     const char *file=getenv("BABYBOX_PREVIEW");
     if (file) pc.video=fopen(file,"rb");
     const char *chat=getenv("BABYBOX_SIM_CHAT");
@@ -174,6 +175,7 @@ static unsigned base(unsigned kind)
 
 unsigned port_items(unsigned kind,unsigned *ids,unsigned capacity)
 {
+    if (kind==VIDEO && getenv("BABYBOX_SIM_EMPTY")) return 0;
     unsigned n=capacity<MOVIE_COUNT ? capacity : MOVIE_COUNT;
     for (unsigned i=0;i<n;i++) ids[i]=base(kind)+i+1;
     return n;
@@ -258,6 +260,7 @@ void port_preload(unsigned clip) { (void)clip; }
 
 unsigned port_item(unsigned kind,unsigned current,int delta)
 {
+    if (kind==VIDEO && getenv("BABYBOX_SIM_EMPTY")) return 0;
     unsigned first=base(kind)+1;
     if (!delta || current<first || current>=first+MOVIE_COUNT) return first;
     return first+(current-first+MOVIE_COUNT+delta)%MOVIE_COUNT;

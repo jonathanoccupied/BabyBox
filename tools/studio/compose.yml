@@ -1,7 +1,7 @@
 name: babybox
 services:
   studio:
-    image: babybox-studio:2.0.0-${STUDIO_TARGET:-media}
+    image: babybox-studio:2.1.0-dev-${STUDIO_TARGET:-media}
     build:
       context: ../..
       target: ${STUDIO_TARGET:-media}
@@ -19,8 +19,10 @@ services:
       BABYBOX_AI_MODEL: "${BABYBOX_AI_MODEL:-}"
       BABYBOX_AI_BASE_URL: "${BABYBOX_AI_BASE_URL:-}"
       BABYBOX_ASR: "${BABYBOX_ASR:-off}"
+      BABYBOX_CLOUD_PREVIEWS: "${BABYBOX_CLOUD_PREVIEWS:-0}"
+      BABYBOX_EXTRA_VOICES: "${BABYBOX_EXTRA_VOICES:-0}"
       BABYBOX_VOICE: "${BABYBOX_VOICE:-espeak}"
-      BABYBOX_VOICE_PRESET: "${BABYBOX_VOICE_PRESET:-gentle}"
+      BABYBOX_VOICE_PRESET: "${BABYBOX_VOICE_PRESET:-}"
       STUDIO_VOICE_TRANSCRIPTS: "${STUDIO_VOICE_TRANSCRIPTS:-0}"
       STUDIO_LAN_IP: "${STUDIO_LAN_IP:?Set STUDIO_LAN_IP to the private NAS IPv4 address}"
       STUDIO_LEGACY_HOST: "${STUDIO_LEGACY_HOST:-}"
