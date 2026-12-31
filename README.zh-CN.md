@@ -8,13 +8,17 @@
 
 **给 ESP-Mosaico 的亲子学习盒，能听音识字、动手做实验，也能收发家人的声音。** 找到「鱼」字，试试木头和石头谁会浮起来，再问小特「为什么铁船也能浮起来？」最后把自己的发现录给家人听。
 
-### 先玩 90 秒 · 开发版
+### 孩子在 Mosaico 上怎么玩 · 2.1.0-dev
 
-**有 `BabyBox-Lite.html` 就直接用浏览器打开。** 把红球从坡顶松开，让铃铛响一下。点小熊，试着让铃铛保持安静。点「换人挑战」把题交给家人，或一起讲《纸船送星星》。无需盒子、账号、麦克风或网络。[怎么玩](docs/LEARN.zh-CN.md)
+**点小熊下方的纸船，听《纸船送星星》。** 先让孩子选去灯塔还是找小鸭。遇到浓雾，摇铃还是跟着萤火虫？每一幕都会等孩子点图，不识字也能玩。点小喇叭重听，点房子回家。离线运行，无需账号、麦克风或工作台。
 
-只有这份源码时，用 Node.js 24 和 Python 3.10+ 在根目录运行 `npm ci && npm run build:offline`，首次构建需联网。打开 `build-release/BabyBox-Lite.html`。浏览器可能限制本地文件存储，重要标记请导出备份。
+<img src="docs/assets/device-story-home.png" width="32%" alt="小熊下方的纸船是故事入口"> <img src="docs/assets/device-story.png" width="32%" alt="听故事，点灯塔或小鸭"> <img src="docs/assets/device-story-ending.png" width="32%" alt="小鸭跟着星星的倒影回家">
 
-**选对版本。** 本分支的 `2.1.0-dev` 固件增加五件亲子玩具、第二包 12 个字和 41 组实验语音。以下 GitHub 下载和图形向导面向**已发布的 v2.0.0**，不含这些改动。配对家里的工作台仍需单独编译。[开发版验收范围](docs/QUALITY.zh-CN.md)
+上图来自 Mosaico 原生模拟器。点小熊**上方的红球**还能玩五件亲子玩具，点**书**可轮换两包共 21 个入门字。烧瓶保留 135 关实验，进阶关有 41 组语音提示。[亲子玩法](docs/LEARN.zh-CN.md)
+
+**先确认版本。** 这些新增内容需要本分支[配套的完整开发包](docs/BUILD.zh-CN.md)。下方 GitHub 下载与图形向导对应已发布的 **v2.0.0**。配对家里的工作台仍需单独编译。[验收范围](docs/QUALITY.zh-CN.md)
+
+**家长预览**　没有盒子时可以用浏览器打开 `BabyBox-Lite.html` 试小球和接故事、整理识字卡。网页版和盒子分别运行，进度不互通。只有源码时，在根目录用 Node.js 24 和 Python 3.10+ 运行 `npm ci && npm run build:offline`，首次构建需联网。打开 `build-release/BabyBox-Lite.html`。重要标记请导出备份。
 
 ### 使用公开版
 

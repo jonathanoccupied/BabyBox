@@ -1,5 +1,6 @@
 idf_component_register(SRCS "app_hello.c" "settings.c" "settings_draw.c" "board_settings.c" "activities.c" "lab/levels.c" "reading/deck.c" "reading/game.c" "reading/ink.c" "reading/layout.c"
     lab/ball_world.c lab/water_world.c lab/force_world.c lab/light_world.c lab/engineer_world.c
+    lab/story.c lab/story_art.c lab/story_view.c
     "reading_audio.c" "lab/game.c" "lab/family.c" "lab/family_art.c" "lab/physics.c" "lab/paint.c" "lab/art.c" "lab/audio.c"
     "gallery.c" "audio_rows.c" "music_resume.c" "captions/caption.c" "scene.c" "library.c" "board.c" "bear_image.c"
     INCLUDE_DIRS "include"
@@ -12,6 +13,7 @@ idf_component_register(SRCS "app_hello.c" "settings.c" "settings_draw.c" "board_
 set_source_files_properties(settings.c settings_draw.c activities.c board_settings.c
     reading/game.c reading/layout.c scene.c gallery.c audio_rows.c music_resume.c
     lab/ball_world.c lab/water_world.c lab/force_world.c lab/light_world.c lab/engineer_world.c
+    lab/story.c lab/story_art.c lab/story_view.c
     lab/levels.c lab/art.c lab/paint.c lab/physics.c lab/game.c lab/family.c lab/family_art.c lab/audio.c
     PROPERTIES COMPILE_OPTIONS "-Os")
 # Keep the original RGB565 atlas byte-for-byte after one lazy inflation.

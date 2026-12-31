@@ -2,6 +2,8 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+On Mosaico the paper boat uses `media/story.bin`. Its `ST01` header precedes [13 individual clips](story_lines.py) in the same format as the advanced hints, with a 196,000-byte cap for the entire bank. A failed cue stops the previous line and keeps both picture choices available. Run `python3 tools/test_story_audio.py` from the root to check the captions, order and pack. On macOS run `sh tests/run_story.sh` and `sh tests/run_lab_audio.sh` for branching, drawing and decoding.
+
 This development build adds `media/hints.bin`. Each set of three advanced levels shares one short hint. Tap the bulb for text and speech. Missing or invalid audio leaves the text available. After `LH01` come 41 independent IMA ADPCM clips with the `LA01` parameters below. Each clip ends with a little-endian CRC32 over its length field and audio. Budget 410,000 bytes. Run `python3 tools/test_hints.py` to check the [scripts and order](hints.py).
 
 `media/lab.bin` contains 13 Mandarin prompts. Both the lab and the welcome message use [local Piper Mandarin](../VOICES.md). Playback requires no network connection or recording. The firmware ships with the audio. Include the library partition when installing on a new device. The seventh prompt starts with a locally synthesized bell.

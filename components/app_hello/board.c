@@ -240,6 +240,13 @@ static bool play_track(toy_t state)
     return app_media_play(clip.data,clip.length,video,state.token);
 }
 
+const uint8_t *port_story_audio(size_t *size)
+{
+    clip_t clip=library_get(&board.lib,11,0,"story");
+    *size=clip.length;
+    return clip.data;
+}
+
 const uint8_t *port_lab_hints(size_t *size)
 {
     clip_t clip=library_get(&board.lib,8,0,"hints");
@@ -348,7 +355,7 @@ bool port_effect(toy_t state)
     case PLAY: return play_track(state);
     case HOLD: app_media_pause(true); break;
     case CONTINUE: app_media_pause(false); break;
-    case STOP: app_link_end_dialogue(); app_media_stop(); break;
+    case STOP: app_link_end_dialogue(); port_stop_narration(); break;
     case CAPTURE:
         app_link_end_dialogue();
         if (!board.microphone || !board.sound) return false;

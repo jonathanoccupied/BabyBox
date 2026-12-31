@@ -90,6 +90,19 @@ class PackTest(unittest.TestCase):
             deck.write_bytes(invalid)
             self.invalid()
 
+    def test_offline_narrator_is_independent_and_checked(self):
+        self.media.mkdir()
+        path = self.media/'story.bin'
+        clip = struct.pack("<H", 500)+bytes(500)
+        frame = clip+struct.pack("<I", zlib.crc32(clip))
+        story = b"ST01"+frame*13
+        path.write_bytes(story)
+        self.assertEqual(self.run_pack(), [(11, "story", story)])
+        for invalid in [b'LH01'+story[4:],story[0:11]+b'X'+story[12:],story[:-1],
+                        story+b'0',b'ST01'+frame*12,story+bytes(196000)]:
+            path.write_bytes(invalid)
+            self.invalid()
+
     def test_lab_audio(self):
         self.media.mkdir()
         data=b"LA01"+(struct.pack("<H",401)+bytes(401))*13

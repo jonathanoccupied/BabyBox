@@ -84,6 +84,8 @@ iris_python="$PWD/.tools/iris-bundle/bin/python"
 idf.py -C "$app" -D IDF_TARGET=esp32s31 -D "ESP_IRIS_PYTHON=$iris_python" reconfigure
 ```
 
+**Check this development build.** Look for a red ball above the bear and a paper boat below. Tap the boat, then the duck, fog, firefly and sky. Look for the star’s reflection, tap the speaker to repeat the line and tap the house to leave. Keep the UI, application and resources together in a full bundle from one build, even if two builds share the same version number.
+
 The preview runs the native C interface. The first command performs a three-second smoke test. The second starts the interactive preview. Open the URL printed in the terminal to try touch input, back navigation, page changes and learning activities. Press Ctrl+C to exit. Check the microphone, speaker, display refresh, Wi-Fi and persistent storage separately on real hardware.
 
 ```bash

@@ -49,9 +49,10 @@ bool library_open(library_t *out, const void *data, size_t size)
         const uint8_t *item=p+HEAD+i*ENTRY;
         unsigned kind=u32(item);
         size_t start=u32(item+4), len=u32(item+8);
-        if (kind<1 || kind>10 || start%4 || start<limit || start>size ||
+        if (kind<1 || kind>11 || start%4 || start<limit || start>size ||
             !len || len>size-start || (kind!=1 && kind<6 && len%2) ||
             !memchr(item+NAME,0,ENTRY-NAME)) return false;
+        if (kind==11 && strcmp((const char *)item+NAME,"story")) return false;
         if (kind==10 && strcmp((const char *)item+NAME,"explore")) return false;
         if (kind==9 && strcmp((const char *)item+NAME,"pictures")) return false;
         if (kind==8 && strcmp((const char *)item+NAME,"hints")) return false;

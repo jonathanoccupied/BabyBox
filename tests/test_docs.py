@@ -103,6 +103,15 @@ class DocumentationTests(unittest.TestCase):
                 for phrase in ("--local", "requirements-local.txt", "BabyBox-2.0.0.irisfw"):
                     self.assertIn(phrase, page, f"{filename} needs {phrase}")
 
+    def test_child_starts_on_device(self):
+        for suffix in ("", ".zh-CN"):
+            page = read(f"README{suffix}.md")
+            self.assertIn("docs/assets/device-story.png", links(page))
+            self.assertLess(page.index("docs/assets/device-story-home.png"), page.index("BabyBox-Lite.html"))
+            guide = read(f"docs/QUALITY{suffix}.md")
+            self.assertIn("assets/device-story-ending.png", links(guide))
+            self.assertIn("2.1.0-dev", guide)
+
     def test_tour_images(self):
         for filename in LANGUAGES.values():
             with self.subTest(filename=filename):

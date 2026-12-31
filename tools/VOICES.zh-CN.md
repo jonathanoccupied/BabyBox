@@ -126,7 +126,7 @@ sh tests/run_reading.sh
 - `media/prompts/*.mp3`、`media/voices/star.mp3` 来自 [本地拼音脚本](offline_voice.py) 和 Piper 超文模型。录音提示末尾是程序合成的短提示音。
 - `media/music/train.mp3` 是 [train.effects()](library/train.py) 用带固定种子的噪声生成的九秒车轮、轨道与蒸汽声。
 - `media/lab.bin` 包含 13 句本地提示，第七条使用 [ding()](lab/make_audio.py) 生成的铃铛碰撞声。公开版只使用 LA01，不能把本机 LA02 扩展或私人称呼带入公开构建。
-- 开发版还附带 `media/explore.bin`（从同一语音库生成的第二包 12 字）和 `media/hints.bin`（41 组[进阶口令](lab/hints.py)）。`studio/album-sample.wav` 是固定的本地 Piper 合成样本「打开相册」，由 `studio/voice_lab.py` 单独核对摘要。
+- 开发版还附带 `media/explore.bin`（从同一语音库生成的第二包 12 字）和 `media/hints.bin`（41 组[进阶口令](lab/hints.py)）。纸船故事在 Mosaico 上播放 `media/story.bin` 中的 [13 段固定旁白](lab/story_lines.py)，不随工作台音色设置改变。`studio/album-sample.wav` 是固定的本地 Piper 合成样本「打开相册」，由 `studio/voice_lab.py` 单独核对摘要。
 - `media/reading.bin` 包含九个入门字和 13 条互动提示。工作台的 `studio/lesson_assets/voice.zip` 由 1,685 个带调拼音音频组成，覆盖 3,635 个字词。初版从上一个本地 Piper 音频库复用匹配的 1,684 段，按“捉迷藏”重制 `cang2`，同时剔除不再引用的读音。可选参数 `--reuse-bank` 只接受清单指定指纹的旧 Piper 包。完整重建无需旧文件。
 - 模型和配置的 SHA-256 指纹列在 [offline_voice.json](offline_voice.json)。代码会核验它们。模型仓库标注 MIT，[OHF 语音数据集](https://github.com/OHF-Voice/voice-datasets) 标注 CC0。感谢该项目提供普通话语音数据。本仓库不包含模型权重、原始训练集或个人语音缓存。各类素材与第三方软件的许可分别适用。
 - [eSpeak NG 命令说明](https://github.com/espeak-ng/espeak-ng/blob/master/src/espeak-ng.1.ronn) · [课程来源与字形许可](studio/LESSONS.zh-CN.md) · [实验室音频格式](lab/README.zh-CN.md) · [识字资源与验收](reading/README.zh-CN.md)

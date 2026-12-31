@@ -106,17 +106,14 @@ bool lab_say(lab_cue_t cue)
     return (unsigned)cue<LAB_CUE_COUNT && play(find_cue(cue,false));
 }
 
-bool lab_say_hint(unsigned index)
+static bool play_bank(const uint8_t *p,size_t bytes,const char *header,size_t budget,
+                      unsigned count,unsigned index)
 {
-    enum { HINT_COUNT=41, MAX_BANK=410000 };
-    if (index>=HINT_COUNT) return false;
-    size_t bytes=0;
-    const uint8_t *p=port_lab_hints(&bytes);
-    if (!p || bytes<4 || bytes>MAX_BANK || memcmp(p,"LH01",4)) return false;
+    if (index>=count || !p || bytes<4 || bytes>budget || memcmp(p,header,4)) return false;
     p+=4;
     bytes-=4;
     phrase_t selected={0};
-    for (unsigned i=0;i<HINT_COUNT;++i) {
+    for (unsigned i=0;i<count;++i) {
         if (bytes<6) return false;
         unsigned n=p[0]+256u*p[1];
         if (n<400 || n>16000 || n>bytes-6) return false;
@@ -130,6 +127,20 @@ bool lab_say_hint(unsigned index)
         bytes-=n+6;
     }
     return !bytes && play(selected);
+}
+
+bool lab_say_hint(unsigned index)
+{
+    size_t bytes=0;
+    const uint8_t *p=port_lab_hints(&bytes);
+    return play_bank(p,bytes,"LH01",410000,41,index);
+}
+
+bool lab_say_story(unsigned index)
+{
+    size_t bytes=0;
+    const uint8_t *p=port_story_audio(&bytes);
+    return play_bank(p,bytes,"ST01",196000,13,index);
 }
 
 bool lab_chime(void)

@@ -6,7 +6,7 @@
 
 A child can start with a picture card, change a ramp until a ball rings a bell, and record an explanation for someone else to hear. Parents choose what goes on the box. The setups below show where each feature runs.
 
-**Development build.** Open `BabyBox-Lite.html` for the ball challenge and the story. On the box, tap the red ball to start family play. Offline reading rotates between packs of 9 and 12 characters. Advanced experiments have 41 new spoken hints. Studio has [voice checks and previews](../tools/studio/PROVIDERS.md). [Version differences](QUALITY.md)
+**Development build.** On Mosaico, tap the paper boat below the bear for a narrated story with four endings or the red ball above the bear for five toys. Parents can preview the ball challenge and story in `BabyBox-Lite.html`. Offline reading rotates between packs of 9 and 12 characters. Advanced experiments have 41 new spoken hints. Studio has [voice checks and previews](../tools/studio/PROVIDERS.md). [Version differences](QUALITY.md)
 
 | Setup | What you can try | What you need |
 | --- | --- | --- |

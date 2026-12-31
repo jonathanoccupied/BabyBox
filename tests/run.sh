@@ -15,4 +15,4 @@ xcrun llvm-cov report build-tests/test_toy -instr-profile=build-tests/toy.profda
 cc -std=c11 -g -O0 -Wall -Wextra -Werror -fsanitize=address,undefined -fprofile-instr-generate -fcoverage-mapping -Itests/ui_stub -I"$d/include" -I"$d" tests/test_ui.c "$d"/lab/*.c "$d"/reading/*.c "$d/scene.c" "$d/app_hello.c" "$d/settings.c" "$d/settings_draw.c" "$d/activities.c" "$d/gallery.c" "$d/audio_rows.c" "$d/music_resume.c" "$d/captions/caption.c" -lz -o build-tests/test_ui
 LLVM_PROFILE_FILE=build-tests/ui.profraw build-tests/test_ui
 xcrun llvm-profdata merge -sparse build-tests/ui.profraw -o build-tests/ui.profdata
-xcrun llvm-cov report build-tests/test_ui -instr-profile=build-tests/ui.profdata "$d/app_hello.c" "$d/settings.c" "$d/settings_draw.c" "$d/activities.c" "$d/gallery.c" "$d/audio_rows.c" "$d/music_resume.c" "$d/captions/caption.c"
+xcrun llvm-cov report build-tests/test_ui -instr-profile=build-tests/ui.profdata "$d/app_hello.c" "$d/settings.c" "$d/settings_draw.c" "$d/activities.c" "$d/gallery.c" "$d/audio_rows.c" "$d/music_resume.c" "$d/captions/caption.c" "$d/lab/story_view.c"

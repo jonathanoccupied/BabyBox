@@ -92,40 +92,6 @@ static uint16_t line(int y)
 }
 #include "ui_stub/gallery_checks.h"
 
-static void test_family_navigation(void)
-{
-    app_hello_handle_t ui=NULL;
-    unsigned previous=movies;
-    movies=0;
-    assert(app_hello_create(&now,&ui)==ESP_GSP_OK);
-    tick(1);
-    tap(233,72); tick(350);
-    assert(state.screen==LABORATORY && state.mic==MUTE);
-    uint16_t sky=point(20,122);
-    tap(240,172); tick(350);
-    assert(point(20,122)!=sky);
-    tap(393,413); tick(350);
-    tap(56,56); tick(350);
-    assert(state.screen==HOUSE);
-    tap(90,90); tick(350);
-    assert(state.screen==GALLERY && point(35,56)!=point(240,0));
-    tap(56,56); tick(350);
-    assert(state.screen==HOUSE);
-    tap(90,90); tick(350);
-    tap(240,427); tick(350);
-    assert(state.screen==LABORATORY && point(20,122)!=sky);
-    tap(56,56); tick(350);
-    tap(35,240); tick(350);
-    assert(state.screen==LABORATORY);
-    tap(126,196); tick(350);
-    tap(56,56); tick(350);
-    assert(state.screen==LABORATORY);
-    tap(56,56); tick(350);
-    assert(state.screen==HOUSE);
-    assert(app_hello_destroy(&ui)==ESP_GSP_OK);
-    movies=previous;
-}
-
 static app_hello_handle_t open_movie(void)
 {
     app_hello_handle_t ui=NULL;
@@ -297,6 +263,7 @@ static void test_home_during_voice_change(void)
 #include "ui_stub/lab_checks.h"
 #include "ui_stub/settings_checks.h"
 #include "ui_stub/adventure_checks.h"
+#include "ui_stub/family_checks.h"
 
 static void test_home_from_media_wake(void)
 {
@@ -758,6 +725,7 @@ int main(void)
     assert(app_hello_destroy(NULL)==ESP_GSP_ERR_INVALID_ARG);
     assert(app_hello_destroy(&bad)==ESP_GSP_ERR_INVALID_ARG);
     test_family_navigation();
+    test_story_navigation();
     test_gallery();
     test_gallery_updates();
     test_cloud_gallery();
@@ -825,11 +793,3 @@ int esp_gsp_canvas_stop(void *ui,uint16_t id) { (void)ui; (void)id; return 0; }
 void *esp_gsp_timer_create(void *ui,unsigned ms,tick_cb_t cb,void *data)
 { (void)ui; (void)ms; timer_fn=cb; return data; }
 int esp_gsp_timer_delete(void *ui,void *timer) { (void)ui; (void)timer; return 0; }
-
-#include "reading/game.h"
-const uint8_t *port_pictures(size_t *size) { *size=0; return NULL; }
-const uint8_t *port_explore(size_t *size) { *size=0; return NULL; }
-const uint8_t *port_course(size_t *size) { *size=0; return NULL; }
-bool port_read_aloud(const reading_cue_t *cue) { (void)cue; return true; }
-bool learning_result(const char *word,bool hint,bool preview) { (void)preview;(void)word;(void)hint;return true; }
-size_t learning_deck(void *dst,size_t n,unsigned *rev) { (void)dst;(void)n;(void)rev;return 0; }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "reading/game.h"
+#include "lab/audio.h"
 #include "app_media.h"
 #include "freertos/FreeRTOS.h"
 #include <stdlib.h>
@@ -43,6 +44,22 @@ static void audio_close(void)
     reader=(utterance_t){0};
 }
 
+static void discard_pending(void)
+{
+    portENTER_CRITICAL(&guard);
+    int16_t *old=pending.pcm;
+    pending=(utterance_t){0};
+    portEXIT_CRITICAL(&guard);
+    free(old);
+}
+
+void port_stop_narration(void)
+{
+    // Only a reader that has already opened can still own PCM at this point.
+    discard_pending();
+    app_media_stop();
+}
+
 bool port_read_aloud(const reading_cue_t *cue)
 {
     int16_t *pcm=NULL;
@@ -57,10 +74,6 @@ bool port_read_aloud(const reading_cue_t *cue)
     // Learning has no automatic media-completion transition. The UI uses
     // a separate token domain and a monotonic clock for the pen.
     if (app_media_speak(sequence,0,begin,audio_read,audio_close)) return true;
-    portENTER_CRITICAL(&guard);
-    old=pending.pcm;
-    pending=(utterance_t){0};
-    portEXIT_CRITICAL(&guard);
-    free(old);
+    discard_pending();
     return false;
 }

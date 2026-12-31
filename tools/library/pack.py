@@ -115,19 +115,27 @@ def lab_audio(path, extra=None):
 
 
 def check_hints(data):
-    if not data.startswith(b"LH01") or len(data) > 410000:
-        raise ValueError("invalid hint bank header or size")
+    return check_bank(data, b"LH01", 41, 410000)
+
+
+def check_story(data):
+    return check_bank(data, b"ST01", 13, 196000)
+
+
+def check_bank(data, magic, count, budget):
+    if not data.startswith(magic) or len(data) > budget:
+        raise ValueError("invalid speech bank header or size")
     cursor = 4
-    for index in range(41):
+    for index in range(count):
         size = int.from_bytes(data[cursor:cursor+2], "little")
         end = cursor + 2 + size
         if not 400 <= size <= 16000 or end+4 > len(data):
-            raise ValueError(f"invalid hint length at {index}")
+            raise ValueError(f"invalid speech clip length at {index}")
         if zlib.crc32(data[cursor:end]) != int.from_bytes(data[end:end+4], "little"):
-            raise ValueError(f"invalid hint checksum at {index}")
+            raise ValueError(f"invalid speech clip checksum at {index}")
         cursor = end + 4
     if cursor != len(data):
-        raise ValueError("unexpected hint bank suffix")
+        raise ValueError("unexpected speech bank suffix")
     return data
 
 
@@ -146,6 +154,11 @@ def assemble(args):
         if not hints.resolve().is_relative_to(args.media.resolve()):
             raise ValueError("invalid hint bank path")
         tracks.append((8, hints, b"hints"))
+    story = args.media / "story.bin"
+    if story.is_file():
+        if not story.resolve().is_relative_to(args.media.resolve()):
+            raise ValueError("invalid story bank path")
+        tracks.append((11, story, b"story"))
     explore = args.media / "explore.bin"
     if explore.is_file():
         if not explore.resolve().is_relative_to(args.media.resolve()):
@@ -179,6 +192,8 @@ def assemble(args):
                 if (not 8 < len(block) <= 512*1024 or
                         not block.startswith(struct.pack("<4sI", b"HZ01", 12))):
                     raise ValueError("invalid exploration deck")
+            elif kind == 11:
+                block = check_story(path.read_bytes())
             elif kind == 8:
                 block = check_hints(path.read_bytes())
             elif kind == 7:

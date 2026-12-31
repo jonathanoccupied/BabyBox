@@ -24,6 +24,7 @@ jobs:
           python tools/test_models.py
           python tools/test_offline_voice.py
           python tools/test_hints.py
+          python tools/test_story_audio.py
           python tools/library/test_pack.py
           python tests/test_install_guide.py
           python tests/test_bundle.py
@@ -72,5 +73,6 @@ jobs:
       - run: sh tests/run_reading.sh
       - run: sh tests/run_lab.sh
       - run: sh tests/run_lab_audio.sh
+      - run: sh tests/run_story.sh
       - run: sh tests/run_lab_paint.sh
       - run: sh tests/run_worlds.sh

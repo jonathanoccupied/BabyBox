@@ -358,6 +358,7 @@ static void route_event(struct app_hello *c, action_t action, unsigned token, un
         old.wake_after_save==next.wake_after_save) return;
     if ((next.screen==LESSON || next.screen==LABORATORY) && !c->pixels) return;
     next=music_transition(&c->gallery.player.music,old,action,next);
+    if (c->story.active && next.screen!=LABORATORY) c->story=(story_t){0};
     c->state=next;
     c->entered=port_now();
     change_view(c,old,action);

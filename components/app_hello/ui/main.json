@@ -551,6 +551,16 @@
       "h": 124,
       "image": "art/family.png",
       "codec": "lossless"
+    },
+    {
+      "type": "image",
+      "parent": 0,
+      "x": 178,
+      "y": 338,
+      "w": 124,
+      "h": 124,
+      "image": "art/story.png",
+      "codec": "lossless"
     }
   ]
 }

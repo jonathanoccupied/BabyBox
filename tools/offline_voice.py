@@ -1,4 +1,4 @@
-"""Build BabyBox's Mandarin starter, lessons, experiment cues and prompts locally."""
+"""Build BabyBox's Mandarin starter, lessons, experiment cues, stories and prompts locally."""
 import argparse
 from hashlib import sha256
 import json
@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 import zlib
 from lab.hints import HINTS
+from lab.story_lines import STORY_LINES
 from zipfile import ZipFile
 
 import numpy as np
@@ -62,13 +63,13 @@ LESSON = (
 )
 
 
-def render(model, words):
+def render(model, words, *, length_scale=1.10):
     """Return trimmed 16 kHz mono speech from the verified local 22.05 kHz model."""
     if not model or not words:
         raise ValueError('Missing Piper model or sentence')
     seq = [item for word in words.split()
            for item in ((word, '_') if word in '，。！？、：' else piper.phonemes(word))]
-    native = piper.synth(['^', *seq, '$'], model, 1.10)
+    native = piper.synth(['^', *seq, '$'], model, length_scale)
     active = np.flatnonzero(abs(native) > .012)
     if not len(active):
         raise ValueError('Empty speech')
@@ -97,15 +98,26 @@ def prompt_files(model):
     yield Path('media/music/train.mp3'), compressed(train.effects())
 
 
-def hint_bank(model):
-    """LH01 stores 41 individually checksummed length-prefixed ADPCM cues."""
-    result = bytearray(b'LH01')
-    for _, _, words in HINTS:
-        samples = lab.prepare(render(model, words + ' 。'))
+def cue_bank(model, magic, lines, length_scale):
+    """Store individually checksummed length-prefixed 8 kHz IMA ADPCM cues."""
+    result = bytearray(magic)
+    for words in lines:
+        samples = lab.prepare(render(model, words, length_scale=length_scale))
         even = np.pad(samples, (0, len(samples) % 2))
         cue = lab.adpcm(np.rint(even*32767).astype(np.int32).tolist())
         result.extend(cue + pack('<I', zlib.crc32(cue)))
-    return library.check_hints(bytes(result))
+    return bytes(result)
+
+
+def hint_bank(model):
+    lines = (words + ' 。' for _, _, words in HINTS)
+    return library.check_hints(cue_bank(model, b'LH01', lines, 1.10))
+
+
+def story_bank(model):
+    lines = (words for _, words in STORY_LINES)
+    # Preserve the pauses between choices, using Piper's duration control rather than trimming.
+    return library.check_story(cue_bank(model, b'ST01', lines, .96))
 
 
 def lab_bank(model):
@@ -175,6 +187,7 @@ def verify(root):
     if manifest['sha256'] != {**found, str(BANK): digest(root/BANK)}:
         raise ValueError('Offline resource inventory or fingerprint mismatch')
     library.check_hints((root/'media/hints.bin').read_bytes())
+    library.check_story((root/'media/story.bin').read_bytes())
     if (root/'media/lab.bin').read_bytes()[:4] != b'LA01':
         raise ValueError('Use only unpersonalized public audio')
     with ZipFile(root/BANK) as bank:
@@ -191,7 +204,8 @@ def verify(root):
 def build(folder, dest, bootstrap=None):
     model = piper.load_model(folder)
     files = {**dict(prompt_files(model)), Path('media/lab.bin'): lab_bank(model),
-             Path('media/hints.bin'): hint_bank(model), **reading_files(model, bootstrap)}
+             Path('media/hints.bin'): hint_bank(model), **reading_files(model, bootstrap),
+             Path('media/story.bin'): story_bank(model)}
     with tempfile.TemporaryDirectory() as tmp:
         stage = Path(tmp)
         for filename, data in files.items():

@@ -2,6 +2,8 @@
 
 [English](README.md) · **简体中文**
 
+设备纸船入口使用 `media/story.bin`。`ST01` 头后依次存放 [13 段旁白](story_lines.py)，单段格式和下文进阶提示相同，整包上限 196,000 字节。某句播放失败时停止上一句，仍可看图选择。从仓库根目录运行 `python3 tools/test_story_audio.py` 核对字幕、顺序和资源包。在 macOS 上用 `sh tests/run_story.sh` 和 `sh tests/run_lab_audio.sh` 验证分支、画面和解码。
+
 开发版另有 `media/hints.bin`。进阶 123 关每三关共用一条简短提示，点灯泡显示文字并听口令。缺失或本条校验失败时仍可读文字。`LH01` 头后依次存放 41 段独立 IMA ADPCM，沿用下方 `LA01` 的参数，每段末尾追加小端 CRC32，覆盖该段的长度字段和音频。预算 410,000 字节。用 `python3 tools/test_hints.py` 校验[文案和顺序](hints.py)。
 
 `media/lab.bin` 包含 13 条普通话提示。实验室和开机欢迎语都使用[本地 Piper 普通话](../VOICES.zh-CN.md)生成。播放时无需联网或录音。语音已随固件发布，新设备安装时要带上 library 分区。第 7 条在语音前加上一声本地合成的铃声。

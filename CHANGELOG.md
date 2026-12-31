@@ -4,10 +4,12 @@
 
 ### Family play · 2.1.0-dev
 
+- Tap the paper boat on Mosaico to choose a five-scene story with four endings. All 13 Mandarin lines play offline. Replay, back and picture choices work without Studio.
 - Run Studio Lite offline as one HTML file. Try two ball goals, a story relay, four profiles and conflict-aware practice backups.
 - The device adds five toys, ten goals, 41 advanced hints and 12 more characters. Install matching application and library images together in a full bundle.
 - Studio fixes ARM64 Vosk startup, adds speech checks and local voice previews and keeps message backups off until a paired parent opts in. Old firmware can still transmit. [Upgrade boundaries](docs/QUALITY.md).
 
+- Mosaico 首页点纸船即可玩《纸船送星星》。五幕、四种结局，13 段普通话旁白可离线播放。可以重听、回退或换结局，无需工作台。
 - 离线单文件试玩加入「别吵醒小熊」和《纸船送星星》。支持四种档案、跨标签冲突提示、标记导出、导入预览和撤销。
 - 设备增加五件玩具、十个目标、41 组进阶提示和第二包 12 字。升级请用应用与素材匹配的完整包。
 - 工作台修复 ARM64 识别服务启动问题，增加语音自检和本地试听。留言备份默认关闭，旧固件仍可能发送。[版本和验收范围](docs/QUALITY.zh-CN.md)

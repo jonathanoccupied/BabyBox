@@ -48,6 +48,14 @@ static void course_storage(void)
     assert(!library_open(&lib,packet,sizeof packet));
     memcpy(packet+6,"explore",8);
     assert(library_open(&lib,packet,sizeof packet));
+    packet[2]=11;
+    assert(!library_open(&lib,packet,sizeof packet));
+    memcpy(packet+6,"story",6);
+    memcpy(p,"ST01",4);
+    assert(library_open(&lib,packet,sizeof packet));
+    assert(library_count(&lib,11)==1 && library_get(&lib,11,0,"story").data==p);
+    packet[2]=12;
+    assert(!library_open(&lib,packet,sizeof packet));
 }
 static toy_t act(toy_t old, int action) {
     return toy_next(old, action, 0, 2);
@@ -309,6 +317,11 @@ int main(void) {
     assert(act(home,BROWSE_MESSAGES).screen==GALLERY);
     assert(toy_hit(home,35,240)==OPEN_LAB);
     assert(toy_hit(home,72,240)==IGNORE && toy_hit(home,239,150)==IGNORE);
+    assert(toy_hit(home,240,400)==OPEN_STORY && toy_hit(home,240,330)==IGNORE);
+    assert(toy_hit(home,150,402)==READING && toy_hit(home,351,397)==RECORD);
+    toy_t story=act(home,OPEN_STORY);
+    assert(story.screen==LABORATORY && story.mic==MUTE && story.fx==STOP);
+    assert(act(story,HOME).screen==HOUSE);
     assert(toy_hit(home,225,60)==OPEN_FAMILY && act(home,OPEN_FAMILY).screen==LABORATORY);
     toy_t lab=act(home,OPEN_LAB);
     assert(lab.screen==LABORATORY && lab.fx==STOP && lab.mic==MUTE);
