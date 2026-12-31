@@ -34,6 +34,66 @@ class Bootstrap(unittest.TestCase):
         if os.name=="posix":
             self.assertEqual((demo/"private/server.key").stat().st_mode & 0o077,0)
 
+    @unittest.skipUnless(os.name == "posix", "Local demo requires macOS or Linux")
+    @patch("shutil.which", new=lambda cmd: cmd)
+    @patch("importlib.util.find_spec", return_value=True)
+    def test_local_only_is_isolated(self, _):
+        with patch.object(b, "compose") as compose, patch.object(os, "execve") as execute, \
+                patch.dict(os.environ, {"STUDIO_LAN_IP":"0.0.0.0", "BABYBOX_AI_PROVIDER":"openai",
+                                        "STUDIO_VOICE_TRANSCRIPTS":"1"}):
+            log = self.run_cli("--local")
+            compose.assert_not_called()
+            local = self.root.resolve()/"local"
+            password = (local/"password.txt").read_text().strip()
+            self.assertIn("SHA256", log)
+            self.assertNotIn(password, log)
+            self.assertFalse((self.root/"demo").exists())
+            executable, command, env = execute.call_args.args
+            self.assertEqual(executable, sys.executable)
+            self.assertEqual(command[-1], str(b.STUDIO/"server.py"))
+            self.assertEqual(env["BABYBOX_LOCAL_DIR"], str(local))
+            self.assertEqual(env["STUDIO_LAN_IP"], "127.0.0.1")
+            self.assertEqual(env["BABYBOX_AI_PROVIDER"], "off")
+            self.assertEqual(env["BABYBOX_ASR"], "off")
+            self.assertEqual(env["STUDIO_VOICE_TRANSCRIPTS"], "0")
+
+    @patch("os.execve")
+    def test_local_rejects_mixed_modes(self, execute):
+        for flags in (["--lan", "192.168.0.8"], ["--pair", "usb.json"], ["--firmware-header"],
+                      ["--stop"], ["--offline-voice"], ["--cache", "."], ["--preset", "bright"]):
+            with self.subTest(flags=flags), self.assertRaisesRegex(ValueError, "standalone demo"):
+                self.run_cli("--local", *flags)
+        execute.assert_not_called()
+        self.assertFalse(self.root.exists())
+
+    @unittest.skipUnless(os.name == "posix", "Local demo requires macOS or Linux")
+    def test_local_never_falls_back_to_docker(self):
+        with patch.object(b.shutil, "which", return_value=None), patch.object(b.subprocess, "run") as runner:
+            with self.assertRaisesRegex(ValueError, "openssl"):
+                self.run_cli("--local")
+            runner.assert_not_called()
+
+    @unittest.skipUnless(os.name == "posix", "Local demo requires macOS or Linux")
+    @patch("shutil.which", new=lambda cmd: cmd)
+    def test_local_explains_missing_dependencies(self):
+        with patch("importlib.util.find_spec", return_value=None), patch.object(os, "execve") as execute:
+            with self.assertRaisesRegex(ValueError, "requirements-local.txt"):
+                self.run_cli("--local")
+            execute.assert_not_called()
+            self.assertFalse(self.root.exists())
+
+    @unittest.skipUnless(os.name == "posix", "Local demo requires macOS or Linux")
+    @patch("shutil.which", new=lambda cmd: cmd)
+    @patch("importlib.util.find_spec", return_value=True)
+    def test_local_prepare_and_reuse(self, _):
+        with patch.object(os, "execve") as execute:
+            self.run_cli("--local", "--prepare-only")
+            execute.assert_not_called()
+            password = self.root/"local/password.txt"
+            first = password.read_text()
+            self.run_cli("--local")
+            self.assertEqual(password.read_text(), first)
+
     def test_addresses(self):
         for ip in ("0.0.0.0","8.8.8.8","127.0.0.1","169.254.1.1","::1","bad"):
             with self.assertRaises(ValueError):

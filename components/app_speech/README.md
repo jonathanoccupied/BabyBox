@@ -1,29 +1,20 @@
-# BabyBox · 语音输入与唤醒
+# BabyBox · Voice input and wake detection
 
-[应用指南](../../README.md) · [配对与网络](../app_link/README.md) · [对话与识别](../../tools/studio/PROVIDERS_CN.md) · [播放与留言](../app_media/README.md)
+**English** · [简体中文](README.zh-CN.md)
 
-`app_speech`
+[Application guide](../../README.md) · [Pairing and networking](../app_link/README.md) · [Chat and recognition](../../tools/studio/PROVIDERS.md) · [Playback and recordings](../app_media/README.md)
 
-本组件独占板载 ES8311 麦克风。ESP-SR 2.6.2 的 WakeNet9 仅在首页本地监听“小特小特”，
-中文 MultiNet7 在指令模式下识别固定口令。系统升级时应携带 `model` 分区对应的
-`build/srmodels/srmodels.bin`，其中包含 `wn9_xiaotexiaote_tts2`、`mn7_cn` 和词表。
-组件依赖 ESP-Mosaico BSP、ESP-IDF 分区、内存和任务 API。
+`app_speech` has exclusive access to the onboard ES8311 microphone. ESP-SR 2.6.2's WakeNet9 listens locally for 小特小特 (Xiǎotè Xiǎotè) only on the home screen. Chinese MultiNet7 recognizes a fixed command vocabulary in command mode. Include `build/srmodels/srmodels.bin` in the `model` partition of system updates. It contains `wn9_xiaotexiaote_tts2`, `mn7_cn` and the vocabulary. The component depends on the ESP-Mosaico BSP and ESP-IDF partition, memory and task APIs.
 
-## 本机和工作台模式
+## Local and Studio modes
 
-标准版无需云服务密钥。没有工作台配置时，唤醒和固定口令在设备上处理。
-配对后，`studio.h` 中的 `STUDIO_AGENT=1` 启用工作台对话。板端只使用经过配对的
-`/partial`、`/agent` 和 `/speak` 完成识别、决策和朗读。工作台不可用时不会改为直连云服务。
-[工作台配置指南](../../tools/studio/PROVIDERS_CN.md)介绍本地识别和模型选择。
-旧版 `setup.h` 仅供已有设备兼容使用，新设备无需配置。
+The standard build needs no cloud keys. With no Studio configuration, the device handles the wake phrase and fixed commands locally. After pairing, `STUDIO_AGENT=1` in `studio.h` enables Studio conversations. The device uses only the paired `/partial`, `/agent` and `/speak` endpoints for recognition, decisions and speech synthesis. If Studio is unavailable, the device never switches to a direct cloud connection. See the [Studio configuration guide](../../tools/studio/PROVIDERS.md) for local recognition and model selection. Legacy `setup.h` remains available for existing devices. New devices need no such configuration.
 
-## 启动和回调
+## Startup and callbacks
 
-在启动媒体服务前调用 `app_media_set_reference(app_speech_playback)`。每次写扬声器前，
-媒体任务传入本次输出的单声道 16 kHz PCM 和样本数。打开扬声器后再启动麦克风，
-避免并发初始化共享 I²S。
-如有网络识别服务，同一个启动任务应在启动输入之前配置回调。省略或传入空指针
-将只用本地识别。启动后网络钩子固定到重启。
+Call `app_media_set_reference(app_speech_playback)` before starting the media service. Before each speaker write, the media task passes the mono 16 kHz PCM output and its sample count. Open the speaker before starting the microphone to avoid initializing the shared I²S interface concurrently.
+
+For network recognition, configure callbacks in the same startup task before starting audio input. Omit the network hooks or pass null pointers for local recognition only. After startup the network hooks stay fixed until reboot.
 
 ```c
 app_speech_set_mode(APP_SPEECH_MUTED);
@@ -36,97 +27,80 @@ if (err == ESP_OK) {
 }
 ```
 
-`app_speech_start` 成功后，麦克风、模型、任务及回调持续到重启。缺少回调返回
-`ESP_ERR_INVALID_ARG`，重复启动返回 `ESP_ERR_INVALID_STATE`，资源不足返回
-`ESP_ERR_NO_MEM`，麦克风不可用返回 `ESP_ERR_NOT_FOUND` 或编解码器错误。
-模型异步加载，失败时保留录音和触摸唤起网络识别的能力。
+Once `app_speech_start` succeeds, the microphone, models, tasks and callbacks remain active until reboot. Missing required callbacks return `ESP_ERR_INVALID_ARG`. A second start returns `ESP_ERR_INVALID_STATE`. Insufficient resources return `ESP_ERR_NO_MEM`. An unavailable microphone returns `ESP_ERR_NOT_FOUND` or a codec error. Models load asynchronously. If loading fails, recording and touch-activated network recognition remain available.
 
-| 模式 | 输入去向 |
+| Mode | Input handling |
 | --- | --- |
-| 0 PASSIVE | 不收指令或留言，可用于首页监听与回答播放 |
-| 1 COMMAND | 采集当前指令并识别 |
-| 2 MUTED | 提示音和保存期间不收指令 |
-| 3 RECORDING | 留言录音，每 20 毫秒交给录音回调 320 个有符号 16 位样本 |
+| 0 PASSIVE | No commands or messages. Used for home screen listening and reply playback. |
+| 1 COMMAND | Capture and recognize the current command. |
+| 2 MUTED | Ignore commands during prompts and saves. |
+| 3 RECORDING | Record a message. Pass 320 signed 16-bit samples to the recording callback every 20 ms. |
 
-`app_speech_set_mode` 可从普通任务或回调调用，立即返回新的路由编号。
-设置同一模式也会取消前次任务。麦克风任务以 `on_event(command, route, clip)`
-报告结果。包括 WAKE 在内的事件均需与当前路由一致。视频、音乐和听录音指令
-（2、3、4）可用 `clip` 指定媒体库条目。媒体库编号的范围为 1 至 `0x5fffffff`。
-4 也可播放合成回答（`0x60000000` 至 `0x7ffffffe`）或本机录音
-（`0x80000000` 加从最早一条开始的序号，序号为 1 至 1024）。
-22、24、25、26 分别打开视频、音乐、语音和图片菜单，`clip` 必须为 0。
-23 按媒体库编号显示图片。27 用 `clip` 设置 1 至 85 的音量。
-麦克风任务上的回调均需快速返回。录音指针只在回调期间有效，接收方应确认录音会话仍
-有效，复制数据后异步持久化。
+Call `app_speech_set_mode` from a regular task or callback. It immediately returns a new route number and cancels the previous operation even when the mode is unchanged. The microphone task reports results with `on_event(command, route, clip)`. Check the current route for every event, including WAKE.
 
-## 打断与回声
+| Command | Use of `clip` |
+| --- | --- |
+| 2, 3, 4 | Play video, music or recorded audio respectively. Library IDs run from 1 to `0x5fffffff`. |
+| 4 | Also accepts synthesized replies (`0x60000000` through `0x7ffffffe`) and local recordings (`0x80000000` plus a sequence number from 1 to 1024, oldest first). |
+| 22, 24, 25, 26 | Open the video, music, voice or picture menu respectively. Set `clip` to 0. |
+| 23 | Show a picture by library ID. |
+| 27 | Set volume from 1 to 85. |
 
-唤醒权限与麦克风路由独立。组件默认允许唤醒。界面每次切换时先调用
-`app_speech_allow_wake(on_home)`，仅在首页启用。关闭时停止 WakeNet、参考音频缓存及
-回声过滤，保留语音指令、录音、扬声器电平和当前回答的下载。回到首页后清空未满一帧的
-输入，并在最初约 90 毫秒向 WakeNet 送静音，排除收音队列中残留的声音。
-每次检测后约 500 毫秒内忽略重复唤醒。正在读取或检测时发生权限切换，旧事件会被丢弃。
-本地保存最近 192 毫秒的扬声器参考信号，估算输出与麦克风之间的延迟和增益。
-仅从 WakeNet 的私有输入中减去高度相关的外放分量，持续接收孩子的声音。
-参考音频不发送到网络。该方法针对线性回声，扬声器失真和房间混响仍可能导致
-误唤醒。提示音本身也应避免完整念出唤醒词。
+Callbacks on the microphone task must return quickly. A recording pointer is valid only during its callback. Check that the recording session is still active, copy the data and save it asynchronously.
 
-## 命令识别
+## Interruption and echo control
 
-孩子可说“看小火车”“听歌”“听录音”“我要留言”“暂停”“继续”“下一首”
-“上一首”“回家”“再来一遍”等。离线识别窗口约 8 秒。仅在 COMMAND 且
-`connected()` 为真时，设备为已启用的识别服务采集本次指令。唤醒监听、提示音和留言
-不会交给联网回调。默认忽略开始 200 毫秒的收发 DMA 残留。如果最近连续四个 25 毫秒的
-扬声器参考块完全静音，且最后一块在 100 毫秒内，保守地抵扣前三块，保留 125 毫秒保护。
-一般语音累计 100 毫秒后可提交。先测得安静背景时，较轻的声音持续 200 毫秒也可提交。
-孤立短响间隔 200 毫秒后不再累加。累计语音达到约三分之一秒时，尾部静音 500 毫秒后结束，
-较短片段留 640 毫秒。最多采集 5 秒。无语音不联网。
+Wake permission is independent of microphone routing and enabled by default. On every screen change, the UI first calls `app_speech_allow_wake(on_home)` to allow wake detection only on the home screen. Disabling it stops WakeNet, reference audio buffering and echo filtering. Voice commands, recording, speaker level monitoring and the current reply download continue.
 
-可选的 `app_speech_set_partial` 允许界面边听边显示转写。在线指令累计 650 毫秒
-有效人声后触发第一段，之后至少间隔 750 毫秒，按麦克风帧取整。每次借用同一轮从头
-累积的单声道 16 kHz PCM，和完整识别共用前后留白及隐私保护，最多 80,000 个采样。
-回调在麦克风任务中执行，只能立即拷贝到空闲缓冲或丢弃，禁止持有指针、等待锁或联网。
-本轮收音结束、断网、读错、被唤醒或取消时，回调收到一次 `(NULL, 0, route, true)`，
-包括没有发过片段的短句或静音轮次。异步识别任务需及时取消，并按路由丢弃晚到文字。
-分段转写只供显示，命令执行仍由整句识别决定。
+Returning home discards incomplete input frames and feeds WakeNet silence for about 90 ms to exclude residual audio from the capture queue. Duplicate wakes are ignored for about 500 ms after each detection. If permission changes during a read or detection, the old event is discarded.
 
-`connected` 需要快速、线程安全，在采集和识别任务上均可调用。单个 16 KiB 栈
-的工作任务调用 `recognize(samples, count, &clip)`，只允许在回调期间读取这段
-16 kHz 单声道 PCM，禁止持有指针。联网处理预算为 13.5 秒，收到可用结果即发送。
-20 表示没有匹配，21 仅在需要用户从多个结果中选择时使用。28 表示未识别到文字，
-或已经检测到人声后麦克风读失败。29 表示联网、模型或语音合成出错。
-工作任务未能初始化、断网、回调返回 0 或命令无效时，允许使用本地识别结果。
-若本轮开始时在线，降级结果不能开启录音。明确离线仍可用口令留言。
-已检测到人声后，等待超时、回调返回 12 或没有可用降级结果均报告 29。
-全程安静的轮次按无输入结束，不产生网络请求。
+The device keeps 192 ms of speaker reference audio locally to estimate delay and gain between speaker and microphone. It subtracts strongly correlated speaker output only from WakeNet's private input, preserving the child's voice. Reference audio never leaves the device. This method addresses linear echo. Speaker distortion and room reverberation may still cause false wakes. Avoid saying the full wake phrase in prompts.
 
-采集任务和识别任务各有一块 160,000 字节的 PSRAM 缓冲。再次唤醒时，即使上一轮
-网络请求尚未结束，新一轮也能立即开始收音。收音结束后只保留当前路由的一条指令，
-待识别任务空闲时交换两块缓冲。排队和联网合计最多等待约 13.8 秒，取消、超时或断网时
-清零未发送的指令。已发出的请求无法撤回，识别任务返回时清零其音频，旧结果会被丢弃。
+## Command recognition
 
-工作台朗读接口最多返回 20 秒、16 kHz 单声道 S16LE 音频。
-合成线程累积 150 毫秒 PCM 后，用 `app_speech_reply_ready(clip)` 提前通知采集任务，
-每轮最多投递一个回放事件。短回答收到有效结束标志后直接播放。发送期间定期检查
-`app_speech_turn_active()`，开始新指令时停止接收旧回答，已发出的网络请求无法撤回。
-等待响应头或正文期间每次空闲读取最多等待 220 毫秒，再核对路由和时限。DNS、TLS、
-写入和某些底层网络调用仍可能更久。播放任务只读取已发布的整采样，耗尽后最多等约
-360 毫秒，失败的半段不能重播。中断和取消均不会释放另一任务正在读取的缓冲。
+Children can say 看小火车 (watch the little train), 听歌 (play music), 听录音 (play recordings), 我要留言 (leave a message), 暂停 (pause), 继续 (resume), 下一首 (next), 上一首 (previous), 回家 (home) or 再来一遍 (repeat).
 
-`toy_voice` 日志记录收音、末尾静音、排队时间，`xiaote_voice` 记录各 HTTP 阶段以及
-从识别开始到首段可播放的 `first_pcm_ms` 和音频缓冲时长 `buffered_ms`，单位为毫秒。
-首段就绪时刻与扬声器真正出声的时刻仍有差距。日志不含问题原文或音频内容。
+### Capture and silence detection
 
-界面使用最近一次 `app_speech_set_mode` 返回的路由调用 `app_speech_route_thinking(route)`。
-一旦当前指令开始排队，界面就显示思考动画，直到界面消费结果或切换路由。
-麦克风任务送出事件时会先切换到被动监听，此刻 `app_speech_thinking()` 已返回假，
-界面保留的路由仍能正确显示思考状态。
+The offline recognition window is about 8 seconds. The device captures a command for the configured network service only in COMMAND mode while `connected()` is true. Network callbacks never receive wake listening, prompts or recorded messages.
 
-## 验证
+By default the first 200 ms are ignored to clear residual transmit and receive DMA data. If the last four consecutive 25 ms speaker reference blocks are silent and the newest arrived within 100 ms, the first three blocks count toward that interval, leaving a 125 ms guard.
 
-完成固件构建后在项目目录运行 `sh components/app_speech/tests/run.sh` 和 `sh tests/run.sh`。
-macOS 主机测试核对 ESP-SR 头文件、中文拼音词表和打包的小特唤醒词，
-模拟麦克风、任务切换、推理和网络返回值。测试覆盖提示音、播放和保存期间唤醒，
-跨路由中断、录音隔离、合成回声、同时说话、三类远程媒体、网络超时和错误降级，
-以及旧请求仍在处理时再次唤醒、音频隔离和思考动画的切换时机。
-真机仍需验证幼儿发音、外放回声、环境噪声和网络服务。
+Normally 100 ms of accumulated speech qualifies for submission. After a quiet baseline, 200 ms of soft speech also qualifies. Isolated sounds stop accumulating after a gap of 200 ms. Once speech totals about a third of a second, 500 ms of trailing silence ends capture. Shorter clips get 640 ms. Capture lasts at most 5 seconds. Silent turns make no network request.
+
+### Live captions
+
+The optional `app_speech_set_partial` callback lets the UI show text during capture. For an online command the first preview follows 650 ms of detected speech. Later previews are at least 750 ms apart, rounded to microphone frames. Each callback borrows the cumulative mono 16 kHz PCM from the beginning of that turn, up to 80,000 samples. Previews use the same padding and privacy protections as full recognition.
+
+The callback runs on the microphone task. Copy immediately to an available buffer or drop the preview. Never retain the pointer, wait for a lock or perform network I/O. On capture completion, disconnection, read error, a new wake or cancellation, the callback receives one `(NULL, 0, route, true)`. This includes silent and short turns with no previews. Cancel asynchronous recognition promptly and discard late text by route. Only full recognition can trigger a command. Previews are for display.
+
+### Worker and fallback behavior
+
+`connected` must be fast and thread-safe because both capture and recognition tasks call it. A single worker with a 16 KiB stack calls `recognize(samples, count, &clip)`. Read the 16 kHz mono PCM only during the callback and never keep its pointer. Network processing has a 13.5-second budget. The worker sends a usable result as soon as it is ready.
+
+| Result | Meaning |
+| --- | --- |
+| 20 | No match. |
+| 21 | Ask the user to choose among multiple matches. Use only when a choice is required. |
+| 28 | No text recognized, or a microphone read failed after speech was detected. |
+| 29 | Network, model or speech synthesis failure. |
+
+Local recognition may supply a fallback if the worker fails to initialize, the connection drops, the callback returns 0 or a command is invalid. If the turn began online, a fallback cannot start a recording. Explicitly offline turns can still start a voice message by command. After speech is detected, a timeout, callback result 12 or lack of a usable fallback reports 29. An entirely quiet turn ends as no input without a network request.
+
+The capture task and recognition worker each have a 160,000-byte PSRAM buffer. A new wake can start capture while the previous network request is still running. After capture, only one command for the current route stays queued. The tasks swap buffers when the worker becomes available. Queuing and network processing together have a limit of about 13.8 seconds. Cancellation, timeout or disconnection clears any unsent command. Requests already sent cannot be recalled. The worker clears the audio when it returns and discards stale results.
+
+### Streaming replies and UI state
+
+Studio returns up to 20 seconds of mono 16 kHz S16LE speech. After buffering 150 ms of PCM, the synthesis thread calls `app_speech_reply_ready(clip)` to notify the capture task early. Each turn can send at most one playback event. Short replies start playing on a valid end marker.
+
+Check `app_speech_turn_active()` periodically during transfer. Stop receiving the previous reply when a new command begins. Requests already sent cannot be recalled. While waiting for headers or response data, each idle read waits at most 220 ms before checking the route and deadline again. DNS, TLS, writes and other low-level network operations can still take longer. Playback reads only complete samples marked available and waits up to about 360 ms when it runs out. Failed partial replies cannot be replayed. Interruption and cancellation never free buffers another task is reading.
+
+The `toy_voice` log reports capture, trailing silence and queue time. The `xiaote_voice` log reports HTTP stages, time from the start of recognition to the first playable segment (`first_pcm_ms`) and buffered audio duration (`buffered_ms`), all in milliseconds. The speaker may start later than the first playable segment. Logs omit question text and audio.
+
+The UI passes the route from its latest `app_speech_set_mode` call to `app_speech_route_thinking(route)`. It shows the thinking animation from the time a command enters the queue until the UI consumes the result or changes routes. The microphone task switches to passive listening before delivering the event. At that point `app_speech_thinking()` already returns false, but the saved route still gives the UI the correct state.
+
+## Verification
+
+After building the firmware, run `sh components/app_speech/tests/run.sh` and `sh tests/run.sh` from the project directory. The macOS host tests check ESP-SR headers, the Mandarin pinyin vocabulary and the packaged 小特 wake phrase. They simulate microphone input, task changes, inference and network responses.
+
+Coverage includes wake detection during prompts, playback and saves, interruption across routes, recording isolation, synthesized echo, simultaneous speech, three kinds of remote media, network timeouts and fallback errors. The tests also check waking again during a pending request, audio isolation and the timing of the thinking animation. Children's pronunciation, speaker echo, ambient noise and live network services still need hardware testing.

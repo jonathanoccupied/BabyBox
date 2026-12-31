@@ -55,6 +55,13 @@ class Endpoints(unittest.TestCase):
 
     recording = "/recordings/" + "d9" * 16
 
+    def test_local_demo_does_not_advertise_device_services(self):
+        self.http.local_only = True
+        self.call("GET", "/api/setup", status=401)
+        status = json.loads(self.call("GET", "/api/setup", self.parent))
+        self.assertEqual(status, dict(voice="off", asr="off", ai="off", paired=False, demo=True))
+        self.call("GET", "/sync", self.parent, status=404)
+
     def test_setup_safe_and_speech(self):
         self.call("GET", "/api/setup", status=401)
         status = json.loads(self.call("GET", "/api/setup", self.parent))

@@ -1,29 +1,31 @@
-# BabyBox · 媒体原件备份
+# BabyBox · Back up original media
 
-在独立的 Linux 容器里使用 Python 3.12 标准库即可。将 Studio 使用的媒体卷只读挂载到 `/media/xiaote`，把已建好的专用目标目录读写挂载到 `/backup`。不要挂载密钥目录。目标文件系统需要支持目录锁、硬链接和原子重命名。
+**English** · [简体中文](README.zh-CN.md)
+
+Run the backup in a separate Linux container with the Python 3.12 standard library. Mount the Studio media volume read-only at `/media/xiaote`. Mount a dedicated, existing destination directory at `/backup` with read and write access. **Keep the secrets directory out of this container.** The destination filesystem must support directory locks, hard links and atomic renames.
 
 ```sh
 TZ=Asia/Shanghai python -B sync_media.py --daily 03:00
-python -B sync_media.py --check 93600  # 上次完整成功距今不超过 26 小时则返回 0
-python -B sync_media.py                # 手动立即执行一次
+python -B sync_media.py --check 93600  # Exit 0 if the last complete backup was at most 26 hours ago
+python -B sync_media.py                # Run one backup immediately
 python -B -m unittest -v test_sync_media.py
 ```
 
-将容器时区设为 `Asia/Shanghai` 并确保镜像包含对应时区数据。未有成功记录时，脚本会立即备份，以后每天当地时间 03:00 执行。重启时只补最近一次漏跑。失败后保留上次完整成功的索引，15 分钟后重试。需要自定义挂载位置时可传入 `--source` 和 `--target`。
+Set the container time zone to `Asia/Shanghai` and make sure the image includes the corresponding time zone data. Without a record of a successful backup, the script runs immediately. It then runs daily at 03:00 local time. On restart it catches up on the most recent missed run only. If a run fails, it keeps the index from the last complete backup and retries after 15 minutes. Use `--source` and `--target` to override the mount paths.
 
-每轮读取一次 SQLite 目录快照，包含未发布的素材。分类依据如下。
+Each run reads one snapshot of the SQLite catalog, including unpublished items. The folder names below match the names on disk.
 
-| 目录 | 来源 |
+| Directory | Contents |
 | --- | --- |
-| 视频 | 视频原件，含设备上传的视频 |
-| 音频 | 普通语音素材 |
-| 音乐 | 音乐原件 |
-| 语音备份数据 | 来源以 `device-recording:` 开头的设备录音 |
+| 视频 | Original videos, including uploads from the device |
+| 音频 | Ordinary voice clips |
+| 音乐 | Original music files |
+| 语音备份数据 | Device recordings with a source starting with `device-recording:` |
 
-同一目录下相同原件经 SHA-256 校验后复用，原件按首次备份时的名称保存。改名、剪辑起止秒数和启停状态记录在目标根目录的 `.mosaico-index.json`，其中 `synced_at` 为最近一次完整成功的 Unix 秒数。请保留该索引，归属判断和定时调度均依赖它。
+Within a directory, the script verifies identical originals with SHA-256 and reuses the same copy. Each file keeps its name from the first backup. The destination's `.mosaico-index.json` records renames, trim points in seconds and whether each item is enabled. The `synced_at` field stores the Unix timestamp in seconds of the last complete backup. Keep this index. The script uses it to identify files it owns and schedule the next run.
 
-每轮跳过内容相同的文件，补齐缺失原件。已登记的文件在原位损坏或来源内容变化时，脚本先验证新副本，再原子替换原路径。几个剪辑共用同一原件时，单独改动的剪辑另存，保留其他剪辑引用的原件。源端删除不会传递到备份。未登记的文件、替换成另一 inode 的用户文件和符号链接均不会被覆盖。不要原地编辑脚本管理的文件，直接修改同一 inode 的内容会按损坏处理。
+Each run skips unchanged files and restores missing originals. If a managed file is damaged in place or the source changes, the script verifies a fresh copy before atomically replacing the file. When several clips share one original, a changed clip gets its own copy so the others keep their original. Deleting the source leaves the backup intact. The script never overwrites unregistered files, user replacements with a different inode or symbolic links. Avoid editing managed files in place. Changing the contents of the same inode counts as corruption.
 
-此备份用于恢复原始音视频和查阅剪辑信息。图片、播放缓存、转写、密钥、设备配对和其他数据库状态不包含在内。
+This backup lets you restore original audio and video and inspect clip metadata. It excludes images, playback caches, transcripts, secrets, device pairing and other database state.
 
-Compose 部署请设置 `STUDIO_MEDIA_VOLUME` 和 `BABYBOX_BACKUP_DIR`，后者须指向已有的独立、受限的备份目录。
+For Compose, set `STUDIO_MEDIA_VOLUME` and `BABYBOX_BACKUP_DIR`. The latter must point to an existing, separate backup directory with restricted permissions.

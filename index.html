@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#fff8e7">
+  <title>BabyBox Studio Lite · 亲子学习</title>
+  <link rel="icon" href="./components/app_hello/ui/art/cub.png">
+  <link rel="stylesheet" href="./tools/studio/lite/lite.css">
+  <script type="module" src="./tools/studio/lite/lite.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><img src="./components/app_hello/ui/art/cub.png" alt=""><b>Baby<span>Box</span></b> Studio Lite</div>
+    <nav aria-label="工作台">
+      <button id="read" aria-pressed="true">识字计划</button>
+      <button id="library" aria-pressed="false">素材库</button>
+    </nav>
+  </header>
+  <div role="alert" id="warning" hidden></div>
+  <section id="study">
+    <div class="headline">
+      <div><h1>今天一起读什么？</h1><p>从 3,000 个汉字和 635 个词句里，挑几张卡片一起练习。</p></div>
+      <img src="./components/app_hello/ui/art/reading-book.png" alt="">
+    </div>
+    <div class="tools">
+      <input type="search" id="query" placeholder="搜汉字、例词或主题" aria-label="搜索">
+      <select id="stage" aria-label="阶段"><option value="">全部阶段</option></select>
+      <select id="filter" aria-label="练习状态"><option value="">全部卡片</option><option value="practice">想练习</option><option value="known">已认识</option></select>
+    </div>
+    <div class="line"><small id="counts" role="status"></small><button id="print">打印本页</button></div>
+    <div id="cards"></div>
+    <div class="line" id="pager">
+      <button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button>
+    </div>
+  </section>
+  <section id="media" hidden>
+    <div class="headline">
+      <div><h1>我的素材库</h1><p>导入图片、音频或视频，给它取一个好记的名字。每份最多 100 MiB。</p></div>
+      <img src="./components/app_hello/ui/art/television.png" alt="">
+    </div>
+    <div class="tools">
+      <input type="search" id="find" placeholder="按名字查找" aria-label="查找素材">
+      <button id="add" disabled>添加素材</button>
+      <input type="file" accept="image/png,image/jpeg,image/webp,audio/mpeg,audio/mp4,audio/ogg,audio/wav,audio/webm,video/mp4,video/webm" id="pick" multiple hidden>
+    </div>
+    <p id="feedback" role="status"></p>
+    <div id="items"></div>
+  </section>
+  <footer>学习标记和素材只保存在这个浏览器，清除网站数据会丢失。请保留原件。这里不连接设备或家庭工作台。</footer>
+</main>
+</body>
+</html>

@@ -1,58 +1,83 @@
-# BabyBox Studio · 第一次开机
+# BabyBox Studio · First launch
 
-[返回首页](../README.md) · [亲子玩法](LEARN.md) · [设备安装](BUILD.md) · [隐私](PRIVACY.md)
+**English** · [简体中文](INSTALL.zh-CN.md)
 
-## 选择开始方式
+[Home](../README.md) · [Family activities](LEARN.md) · [Install a box](DEVICE.md) · [Firmware and USB pairing](BUILD.md) · [Privacy](PRIVACY.md)
 
-| 手边有什么 | 从哪里开始 | 网络和设备 |
+## Choose how to start
+
+| What you have | How to start | Who can connect |
 | --- | --- | --- |
-| 只有 Mosaico | 从创作社区安装通过审核的 BabyBox，或用[本地构建](BUILD.md) | 内置九张字卡、录音和实验离线可用 |
-| Mac | 打开 Docker Desktop 或 OrbStack，运行 `./Start.command` | 仅这台电脑 |
-| Windows | 打开 Docker Desktop 的 Linux 容器，双击 `Start.cmd` | 仅这台电脑 |
-| Linux | `python3 babybox.py` | 仅这台电脑 |
-| 家庭电脑、NAS 或小主机 | `python3 babybox.py --lan <内网IPv4> --offline-voice` | 同一可信网络，需配对才能同步 |
+| Just an ESP-Mosaico | Back up the device. Download the [offline system update and checksums](https://github.com/jonathanoccupied/BabyBox/releases/latest) or [build locally](BUILD.md). | The nine starter cards, recorder and experiments work offline. |
+| Mac | Open Docker Desktop or OrbStack and run `./Start.command`. | This computer only |
+| Windows | Start Docker Desktop in Linux container mode and double-click `Start.cmd`. | This computer only |
+| Linux | Run `python3 babybox.py`. | This computer only |
+| Home computer, NAS or mini PC | Run `python3 babybox.py --lan LAN_IP --offline-voice` with the host’s private IPv4 address in place of `LAN_IP`. | Your trusted local network. Pair the device to sync. |
+| Mac or Linux without Docker | Install the dependencies below and run `python3 babybox.py --local`. | This computer only, no pairing |
+| Just a browser | [Deploy Studio Lite to Cloudflare](CLOUDFLARE.md) | Public site, browser-local data, no pairing |
 
-下载完整源码并解压，进入有 `babybox.py` 的目录。准备 Python 3.10 或更新版本（含 OpenSSL 和 scrypt）、Docker Engine、Compose v2.20+。执行 `docker compose version` 确认。首次构建会联网获取基础镜像和公开依赖。安装时如需模型，也会从公开源下载模型并核验校验值。没有安装 openssl 命令时，启动器尝试在 Docker 内生成证书。无需购买 API。
+## Without Docker on macOS or Linux
 
-新版 Compose 默认保留 2 GiB 可用空间，上传前还需要至少两倍于上传体积的空闲空间。可用 `BABYBOX_RESERVE_GIB` 设置保留值，单位为 GiB，最小为 1。旧部署直接运行服务且未设置此值时继续保留 30 GiB。
+[Download the main branch ZIP](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip) and extract it. Use Python 3.12 with venv, pip and scrypt, plus `openssl`, `ffmpeg` and `ffprobe` on your PATH. A Homebrew installation can use `brew install python@3.12 ffmpeg openssl@3`. On Ubuntu 24.04 use `sudo apt install python3-venv ffmpeg openssl`. Run Studio as a regular user. In the directory containing `babybox.py`, run the following commands.
 
-## 三分钟熟悉 Studio
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r tools/studio/requirements-local.txt
+python3 babybox.py --local
+```
 
-1. 启动完成后看到 Healthy，再访问 [本机 Studio](https://127.0.0.1:8845/)。局域网模式请使用终端最后一行给出的地址。
-2. 展开浏览器的证书详情，核对 SHA-256 和本机终端输出，忽略大小写与冒号。只有确认相符时才接受该站点的自签名证书。证书有效期两年。不会要求安装全局根证书。
-3. 输入用户名 `parent`。密码在终端提示的 `password.txt` 文件中，请保管好。刷新浏览器不会清空 Basic 登录，公用电脑请使用隐私窗口并在用完后关闭所有隐私窗口。
-4. 点「识字进度」浏览字表，然后到素材库添加一张手绘图片。未配对时不会出现真实的学习记录。
+The first install needs an internet connection. To restart, activate the same environment and run the last command. Press Ctrl+C to stop. The server binds only to `127.0.0.1:8845`. Check the certificate and use the login steps below. The default password file is `~/.babybox/local/password.txt` and the library is in `~/.babybox/local/media`. This mode permits course browsing and media editing. Only import trusted files. Pairing, device sync, voice services and chat are disabled. Stop either demo before starting the other.
 
-## 把 Studio 留在家里
+## With Docker Compose
 
-为主机保留固定的私有 IPv4 地址。示例中的大写 IP 占位符要换成该地址。确保 Docker 有权绑定这个地址。不要做公网端口映射，关闭路由器对这两个端口的自动转发。设备通过 HTTPS 8844 连接，家长浏览器使用 HTTPS 8845。
+For the Docker version, [download the source ZIP](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip) and extract the whole folder. Open the folder containing `babybox.py`. You need Python 3.10+ with OpenSSL and scrypt, Docker Engine and Compose v2.20+. Run `docker compose version` to check. The first build downloads base images and public dependencies. If you request models, the installer also downloads them from public sources and checks their digests. If the `openssl` command is missing, the launcher tries to generate the certificate inside Docker. You can start without a paid API.
+
+The launcher generates credentials, builds the image from source and starts [the Compose service](../tools/studio/compose.yml) with the correct address, private directory and volume. Run from the extracted source directory. For a demo, run this command.
+
+```sh
+python3 babybox.py
+```
+
+The current Compose setup reserves 2 GiB of free space by default. For an upload, allow at least twice the upload size **in addition to that reserve**. To change the reserve, set `BABYBOX_RESERVE_GIB` to at least 1 GiB. Older deployments running the service directly still reserve 30 GiB when the variable is unset.
+
+## A three-minute tour of Studio
+
+1. Wait for the **BabyBox Studio** URL, then open [Studio on this computer](https://127.0.0.1:8845/). In LAN mode, use the URL on the last line of the terminal output.
+2. Open the certificate details in your browser. Compare its SHA-256 fingerprint with the one in your local terminal, ignoring case and colons. Accept the self-signed certificate for this site only if they match. The certificate lasts two years. You do not need to install a system-wide root certificate.
+3. Sign in as `parent`. The terminal tells you where to find `password.txt`. Keep it private. Refreshing the page leaves HTTP Basic authentication active. On a shared computer, use a private window and close all private windows when you finish.
+4. Open **识字进度** (reading progress) to browse the character list. Try adding a drawing to **素材库** (media library). You will only see real practice records after pairing.
+
+## Connect Studio to your home network
+
+Reserve a stable private IPv4 address for the Studio host. Replace `LAN_IP` below with that address and make sure Docker can bind to it. The device connects over HTTPS on port 8844. Parents use HTTPS on port 8845 in a browser. Keep both ports off the public internet and disable automatic forwarding for them on your router.
 
 ```sh
 python3 babybox.py --lan LAN_IP --offline-voice --preset gentle
 ```
 
-音色可选 `gentle`（轻柔）、`bright`（明快）、`calm`（舒缓）。这是同一引擎的语速、音高或节奏预设。轻量版去掉 `--offline-voice`，使用 eSpeak NG 本地朗读并关闭语音识别。完整版用 Piper 和 Vosk。模型安装后推理可离线运行。对话模型另行选择，详见[本地 Ollama 与其他服务](../tools/studio/PROVIDERS_CN.md)。预先下载模型可用 `--cache 目录`，参见[声音指南](../tools/VOICES.md)。
+Choose `gentle`, `bright` or `calm`. Each preset adjusts speed, pitch or rhythm within the selected engine. Omit `--offline-voice` for a lighter setup with local eSpeak NG narration and speech recognition disabled. The full setup uses Piper and Vosk. Both can run offline once installed. Choose a chat model separately in [Local Ollama and other providers](../tools/studio/PROVIDERS.md). For pre-downloaded models, use `--cache DIRECTORY` as described in the [voice guide](../tools/VOICES.md).
 
-**局域网配对需要一次私有构建。** 通用版没有你家的地址或证书。先按[构建说明](BUILD.md)准备设备项目，在该目录执行启动命令并加上 `--firmware-header`。若 NAS 和编译机分开，在 NAS 的源码目录执行后，只把 `build-local/studio.h` 复制到编译机的同名相对位置。编译、安装、连接设备，再取一次 USB JSON 日志。将日志留在私有目录。
+**LAN pairing requires a private firmware build.** The generic firmware contains no home address or certificate. Follow the [build guide](BUILD.md) to prepare the device project, then run the launcher there with `--firmware-header` added to the command above. If your NAS and build computer are separate, run the command in the source folder on the NAS. Copy only `build-local/studio.h` to the same relative location on the build computer. Compile and install the firmware, connect the device and capture a USB log in JSON format. Keep the log in a private directory.
 
 ```sh
 python3 babybox.py --lan LAN_IP --offline-voice --pair /path/to/usb.json
 ```
 
-只提取设备指纹。若已有其他设备或地址，启动器拒绝覆盖。更换设备前请单独备份和确认旧资料归属。配对后在 Studio 检查连接标志。若网络隔离，检查访客 Wi-Fi、NAS 防火墙和绑定地址。
+The launcher extracts only the device fingerprint. It refuses to overwrite a different address or device. Before replacing a device, back up the old data separately and confirm who it belongs to. Check the connection indicator in Studio after pairing. If the device cannot reach the host, check guest Wi-Fi isolation, the NAS firewall and the address Docker is listening on.
 
-## 日常管理
+## Everyday tasks
 
-| 操作 | 命令或位置 |
+| Task | Command or location |
 | --- | --- |
-| 停止本机体验 | `python3 babybox.py --stop` |
-| 停止家庭版 | `python3 babybox.py --lan LAN_IP --stop` |
-| 升级 | 先备份，更新源码后带原参数和相同的环境变量重新启动 |
-| 仅生成配置 | 在启动命令后追加 `--prepare-only` |
-| 默认目录 | 主目录的 `.babybox/demo` 或 `.babybox/lan`，可用 `--state` 指定仓库外位置 |
-| 媒体卷 | Docker 的 `babybox_demo_media` 或 `babybox_lan_media` |
-| 密钥 | 对应目录的 `private/`，按服务名称独立保存，禁止公开 |
+| Stop the local demo | `python3 babybox.py --stop` |
+| Stop the home deployment | `python3 babybox.py --lan LAN_IP --stop` |
+| Upgrade | Back up first, update the source and relaunch with the same arguments and environment variables. |
+| Prepare configuration only | Add `--prepare-only` to the launch command. |
+| Find the state directory | Look under `.babybox/demo` or `.babybox/lan` in your home directory. Use `--state` to choose a location outside the repository. |
+| Find the media volume | Docker volume `babybox_demo_media` or `babybox_lan_media` |
+| Find credentials | Each service has its own file in `private/` under the corresponding state directory. Never publish this directory. |
 
-同一 Docker 实例每种模式只运行一个实例。`--state` 只改变配置位置，不切换媒体卷。默认限制一个 CPU，可通过 `BABYBOX_CPUS` 调整，别超过 Docker 分到的核数。Linux 推荐普通用户运行，使用专用目录。NAS 须支持 Docker Compose 和目录映射。已有反向代理或旧版部署请先核对挂载、用户与端口，避免直接改名覆盖数据。
+Run only one instance of each mode per Docker Engine. The `--state` flag changes where Studio stores configuration. The media volume stays the same. The default CPU limit is one core. If you change `BABYBOX_CPUS`, stay within Docker’s CPU allocation. On Linux, use a regular user account and a dedicated folder. A NAS must support Docker Compose and directory mounts. If you already use a reverse proxy or an older deployment, check mounts, users and ports before renaming anything to avoid overwriting data.
 
-备份时先停服务，保存完整状态目录和媒体卷，二者都按敏感资料处理。恢复用同一地址、同一目录和同名数据卷。证书、IP 或设备变更需要重新做配对构建。停止和卸载容器不会删除数据，转让前请按[隐私指南](PRIVACY.md)处理。
+Stop Studio before backing up. Save both the full state directory and the media volume, and treat both as sensitive. Restore using the same address, directory and volume name. If the certificate, IP address or device changes, build and pair again. Stopping or removing a container leaves its data in place. Read the [privacy guide](PRIVACY.md) before passing on the device.

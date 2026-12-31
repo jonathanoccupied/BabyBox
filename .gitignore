@@ -63,3 +63,11 @@ password.txt
 *.irisfw
 
 dev.conf
+
+# Cloudflare Studio Lite build and local state
+/node_modules/
+.cloudflare/
+.wrangler/
+dist/
+.dev.vars*
+/worker-configuration.d.ts

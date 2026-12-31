@@ -1,61 +1,63 @@
-# 和 BabyBox 一起玩
+# Play together with BabyBox
 
-[回到首页](../README.md) · [安装与配对](INSTALL.md) · [课程、读音和素材来源](../tools/studio/LESSONS.md) · [家庭隐私](PRIVACY.md)
+**English** · [简体中文](LEARN.zh-CN.md)
 
-一张画、一句问话、一次动手，就可以开始。下面三种玩法都能在装好内置资源的盒子上离线进行。没有盒子时，可以先在家长工作台打开 **识字进度** 浏览字表，挑几个字做成纸卡。
+[Home](../README.md) · [Installation and pairing](INSTALL.md) · [Lessons, pronunciation and sources](../tools/studio/LESSONS.md) · [Family privacy](PRIVACY.md)
 
-## 第一轮，找一找「鱼」
+Start with a drawing, a question and something to try. All three activities below work offline on a box with the bundled resources installed. If you do not have a box yet, open **识字进度** (reading progress) in Studio, choose a few characters and make paper cards.
 
-<img src="../tools/reading/fish.svg" alt="课程里的橙色小鱼" width="180">
+## 1 · Find the fish
 
-1. **先聊画面。** 在纸上画条小鱼，问「它会游到哪儿去？」孩子可以用手指画一条路线。再翻到绘本里有鱼的那一页。
-2. **听一遍，找一找。** 点设备首页的小书。第一次遇到新字时会看到范字、听到读音。点右下角继续，从两个选项里找刚才听到的字。点右上角可重听。选错时，设备会读出刚点的字，再给一次机会。
-3. **跟着笔画动一动。** 选对后笔画会逐笔出现，想再看一次，等演示结束后点中间的大字。孩子可以用手在空中跟着画，也可以只看。
-4. **把盒子放下。** 一轮三题。再看刚才的绘本，请孩子指出画里的鱼，或在文字里找「鱼」。如果愿意继续，可以把「小」和「鱼」两张纸卡拼起来，一起读「小鱼」。
+<img src="../tools/reading/fish.svg" alt="The orange fish from the reading activity" width="180">
 
-内置首包有 **鱼、山、小、兔、猫、水、日、月、鸟**。已配对的设备会根据练习情况拿到新题，第一题可能不同。认「山」可以用手比山峰，认「月」可以找窗外的月亮。部分启蒙字配有插图。
+1. **Talk about the picture.** Draw a fish and ask, “Where will it swim?” Invite your child to trace a route with a finger. Find a page with a fish in a picture book.
+2. **Listen and choose.** Tap the book on the home screen. The first time a character appears, the box shows it and reads it aloud. Tap the lower right to continue. Choose the character you heard from two options. Tap the upper right to hear it again. If your child chooses the other character, the box reads that one aloud and offers another try.
+3. **Follow the strokes.** After a correct answer, the strokes appear one by one. To replay, wait for the last stroke and tap the large character in the middle. Your child can draw the strokes in the air or just watch.
+4. **Set the box aside.** Each round has three questions. Return to the book. Can your child point to the fish or find 鱼 (*yú*, fish) in the text? To keep going, put the paper cards 小 and 鱼 together and read 小鱼 (*xiǎo yú*, little fish).
 
-## 第二轮，小球能碰到铃铛吗？
+The starter set includes **鱼** (fish), **山** (mountain), **小** (small), **兔** (rabbit), **猫** (cat), **水** (water), **日** (sun), **月** (moon) and **鸟** (bird). A paired box chooses new questions based on previous practice, so your first character may differ. Try making mountain peaks with your hands for 山 or looking for the moon outside for 月. Some starter characters have illustrations.
 
-从设备首页向右滑，或点左侧烧瓶，选小球。先请孩子在屏幕上指一下「你觉得小球会滚到哪里？」从坡下放一次，再把小球移到坡上放一次。每次只改变起点，看哪一次走得更远。
+## 2 · Can the ball ring the bell?
 
-想再试一次就点黄色按钮，绿色按钮可以换关。点顶部标题选关，遇到灯泡可以点开提示。五个主题一共 135 关，均可以触摸操作。
+Swipe right from the home screen or tap the flask on the left. Choose the ball activity. Ask, “Where do you think the ball will roll?” Let your child point to a spot on the screen. Release the ball near the bottom of the ramp, then release it from higher up. Keep everything except the starting point the same. Which time did the ball travel farther?
 
-| 主题 | 在盒子里试一试 | 关掉屏幕后聊什么 |
+Tap yellow to try again or green to change levels. Tap the title at the top to choose a level. When a light bulb appears, tap it for a hint. All 135 levels across five themes support touch controls.
+
+| Theme | Try it on the box | Ask away from the screen |
 | --- | --- | --- |
-| 小球 · 30 关 | 改变起点，观察小球上坡的高度 | 「滑梯从哪里开始比较高？」 |
-| 水 · 30 关 | 把画面里的不同物体放入水中 | 「哪一个还露在水面上？」 |
-| 平衡 · 30 关 | 把积木往跷跷板中心挪，观察两端 | 「坐跷跷板时，你想坐在哪里？」 |
-| 光 · 30 关 | 让小兔靠近或远离光源，看影子变化 | 「用手做一只兔子，怎么让它的影子变大？」 |
-| 工程 · 15 关 | 试着接通管道，或给动作排顺序 | 「要是先穿鞋再穿袜子，会怎样？」 |
+| Balls · 30 levels | Change the starting point and watch how high the ball rolls up the slope. | “Where is the highest point on a slide?” |
+| Water · 30 levels | Place different objects in the water. | “Which ones still stick out above the water?” |
+| Balance · 30 levels | Move blocks toward the center of the seesaw. Watch both ends. | “Where would you sit on a seesaw?” |
+| Light · 30 levels | Move the rabbit closer to the light or farther away. Watch its shadow. | “Can you make a rabbit with your hands? How can you make its shadow bigger?” |
+| Engineering · 15 levels | Connect pipes or arrange actions in order. | “What if we put our shoes on before our socks?” |
 
-试一试在纸上画出两次小球停下的位置。也可以请孩子给家长出题，交换角色再玩一遍。实验是简化模拟，过关记录留在设备上，和识字记录分开。
+Draw the two places where the ball stopped. Or switch roles and ask your child to set the next challenge. The experiments are simplified simulations. The device saves completed levels separately from reading progress.
 
-## 第三轮，给明天的自己留句话
+## 3 · Leave a message for tomorrow
 
-点首页麦克风打开录音页，**再点中央麦克风才开始录留言**。请孩子说一句「今天我发现……」，也可以由家长说。点停录保存。回到首页向左滑，就能找到留言。下次先听一听，再决定要不要把实验换个做法。
+Tap the microphone on the home screen to open the recorder. **Recording starts when you tap the center microphone.** Invite your child to finish the sentence “Today I discovered…” or say it yourself. Tap stop to save. Swipe left from home to find the message. Listen together next time and decide what to change in the experiment.
 
-录音前先征得在场人的同意。如果盒子已配对，重新连上家庭网络后会将本机留言同步到工作台。只想当面聊一聊时，可以跳过录音。[隐私说明](PRIVACY.md)介绍了同步、转写和外部服务各自会用到什么数据。
+Ask everyone present for permission before recording. A paired box syncs local messages to Studio when it reconnects to your home network. You can always skip recording and talk together instead. The [privacy guide](PRIVACY.md) explains what data syncing, transcription and external services use.
 
-## 家长怎样看识字进度？
+## Read your child’s progress in Studio
 
-配对后，打开 Studio 的 **识字进度**。可按阶段筛选，也可以输入「鱼山」只看这两个字。点单字看例词和复习时间，展开 **练习记录** 可以查看词句、需要提示的题和待复习项。下图使用合成数据。
+After pairing, open **识字进度** (reading progress). Filter by stage or enter 鱼山 to see just those two characters. Tap a character for example words and review times. Expand **练习记录** (practice history) to see words and phrases, questions that needed hints and items due for review. This example uses synthetic data.
 
-<img src="assets/progress.png" width="292" alt="手机上的识字进度示例。鱼已学会，山、小、兔、猫、水、月正在学习">
+<img src="assets/progress.png" width="292" alt="Example mobile reading report. 鱼 is marked as learned. 山, 小, 兔, 猫, 水 and 月 are in progress.">
 
-| 工作台里的用语 | 怎样理解 |
+| Studio label | What it means |
 | --- | --- |
-| 首答直接选中 | 第一次就选对了，可能刚看过范字。记录会另外注明「看过范字」。 |
-| 提示后认出 | 先选了别的字，听过提示后改对。这道题只记录一次，半小时后可再练。 |
-| 已学会 | 初次选对后，隔 1 天、再隔 3 天，两次到期复习都能不看范字直接选对。 |
-| 待复习 | 已到下一次练习时间。之后的间隔逐步延长，最长 90 天。 |
+| 首答直接选中 · Correct on the first try | Your child chose correctly on the first attempt. The record also flags 看过范字 if the box just showed the character. |
+| 提示后认出 · Recognized after a hint | Your child chose the other character first, then got it right after a hint. This counts as one question. It can come up again in half an hour. |
+| 已学会 · Learned | After an initial correct answer, your child answered correctly on the first try at both scheduled reviews, without seeing the character first. The first review is one day later and the second is three days after that. |
+| 待复习 · Due for review | It is time to practice again. Later intervals increase gradually, up to 90 days. |
 
-例如周一认出「鱼」，周二到期后直接选对，周五再直接选对，就会进入「已学会」。提前反复练习或重看范字不会增加复习等级。如果后来需要提示，系统会重新安排较短的复习间隔。组成词句的单字达到条件后，相关词句才会进入候选题库。
+For example, your child recognizes 鱼 on Monday and answers correctly without help at the scheduled reviews on Tuesday and Friday. Studio then marks 鱼 as learned. Early repetitions and looking at the character again do not advance the review level. If your child needs a hint later, the next interval gets shorter. A word or phrase becomes eligible for practice when its individual characters meet the requirements.
 
-「已学会」只描述这类辨认题的表现。孩子能否在另一页书里认出这个字、用它说一句话，还要在一起阅读时观察。课程阶段用来整理内容，没有每日打卡要求。识字练习使用触摸选择，不用录下孩子的朗读。
+“Learned” describes performance on this recognition task. Read together to see whether your child can recognize the character on another page or use it in a sentence. Stages organize the course. There is no daily check-in. Reading practice uses touch choices and does not require recording your child’s voice.
 
-### 进度没更新时
+### If progress looks out of date
 
-- **还没有配对**时，工作台只展示课程字表。完成[配对](INSTALL.md)后，在设备上完成一轮，确认工作台和盒子都连到家庭网络，再刷新页面。
-- **刚刚离线玩过**时，请等设备把尚未上传的记录同步完。工作台按北京时间显示，设备时间不可用时会采用收到记录的时间。
-- **家里多人共用一台盒子**时，记录按当前设备配对归集，几个人的练习会合在一起。需要单独了解某个孩子时，可以一起读一小段绘本。
+- **Before pairing**, Studio shows the course list only. After [pairing](INSTALL.md), complete a round on the box. Make sure both the box and Studio are connected to your home network, then refresh the page.
+- **After offline play**, give the device time to sync pending records. Studio displays Beijing time. If the device time is unavailable, Studio uses the time it received the record.
+- **On a shared box**, Studio groups records by the paired device, so everyone’s practice appears together. To see how one child is doing, try reading a short passage with them.

@@ -1,22 +1,26 @@
-# 家里的内容，留在家里
+# Keeping family data private
 
-[安装](INSTALL.md) · [可选服务](../tools/studio/PROVIDERS_CN.md) · [返回首页](../README.md)
+**English** · [简体中文](PRIVACY.zh-CN.md)
 
-建议家长先一起试玩。用纸上的字、周围的物体和自己的观察来讨论。不要把真实姓名、上学地点、病史、作息、家庭住址或联系方式写进提示词和素材标签。
+[Installation](INSTALL.md) · [Optional providers](../tools/studio/PROVIDERS.md) · [Home](../README.md)
 
-| 使用方式 | 数据流向 | 家长可以做什么 |
+Explore BabyBox together the first time. Talk about a character on a page, an object nearby or something you just noticed. Leave real names, school locations, medical history, daily routines, home addresses and contact details out of prompts and media labels.
+
+| How you use BabyBox | Where data goes | What parents can do |
 | --- | --- | --- |
-| 设备独立使用 | 内置内容随固件提供，学习记录与录音可保存在设备 | 保持未配对。转让前检查录音、Wi-Fi、学习记录和设备配对 |
-| 配对 Studio | 私有 HTTPS 连接传输素材、学习记录、语音和同步数据。Studio 媒体卷可含原文件、缩略图、录音、数据库和记忆 | 限制家庭网络访问，保护主机、媒体卷、管理员账号与备份 |
-| 离线语音 | Piper 或 eSpeak NG 在主机合成，Vosk 在主机识别 | 首次下载应核对来源和摘要。可关闭识别。不要上传孩子录音做示例 |
-| 语言模型 | 只有选择提供商后才使用对应模型。可能发送转写文字、会话上下文、工具结果、素材信息和记忆 | 默认关闭。需要时优先选本地服务。云端使用前查看其条款和保留设置 |
-| 另选云语音 | 显式启用的识别可能上传音频，合成可能上传朗读文本 | 新安装不启用。已有旧版配置请明确设置各开关，关掉自动转写 |
+| Native demo | The local account holds the password, media and database under `.babybox/local`. | Use a regular account, import trusted files and back up that directory separately. |
+| [Cloudflare Lite](CLOUDFLARE.md) | Public site. Marks and imported files stay in the browser and are visible to others using that profile. | Use a site you control. Keep originals and clear site data to remove local records. |
+| Device on its own | The firmware includes the starter content. The device can store practice records and recordings. | Leave the device unpaired. Before passing it on, check recordings, Wi-Fi settings, practice records and pairing information. |
+| Paired with Studio | A private HTTPS connection carries media, practice records, speech and sync data. The Studio media volume can contain originals, thumbnails, recordings, databases and saved memories. | Restrict access to your home network. Protect the host, media volume, administrator account and backups. |
+| Offline speech | Piper or eSpeak NG generates speech on the host. Vosk recognizes speech there. | Check model sources and digests on first download. Turn off recognition if you do not need it. Never upload a child’s recording as an example. |
+| Language model | When you select a provider, the model may receive transcripts, conversation history, tool results, media information and saved memories. | Chat is off by default. Prefer a local provider if you need chat. Check a cloud provider’s terms and retention settings before enabling it. |
+| Optional cloud speech | When enabled, recognition may upload audio. Speech synthesis may send the text to read aloud. | New installations leave these services off. For older configurations, set each option explicitly and turn off automatic transcription. |
 
-儿童提问可能得到错误或不适宜的回答。家长请在场陪同，可随时停用对话。默认的课程和实验不依赖语言模型。已配置的本地语音失败时不自动切换到付费语音。安装包下载、更新、操作系统联网和 Mosaico 平台自身的行为另计。
+A conversational model may give a child an inaccurate or inappropriate answer. Stay with your child and turn off chat at any time. The standard lessons and experiments work without a language model. If the selected local speech service fails, BabyBox does not switch to a paid voice service automatically. Package downloads, updates, operating system connections and the Mosaico platform have their own network behavior.
 
-## 清理和分享
+## Clearing data and sharing feedback
 
-- 素材库目前只能暂停点播，没有单条删除入口。暂停不会删除原件、设备缓存或备份。需要彻底清理时，请按下一条操作。
-- 要完整退出，在备份后停止 Studio，确认对应的状态目录和 Docker 卷，按平台说明清除本地数据，撤销不再使用的 API 密钥。设备按厂商指南清除个人内容和网络配置。刷写应用不保证清空存储。
-- 公开反馈只附版本、匿名复现步骤和合成输入。禁止上传 USB 原始日志、个人固件、模型私有配置、证书、录音、知识库、私有 IP、账号和机器标识。设备指纹也属于私有信息。
-- 发布者只从全新目录构建。禁止加入 `build-local`、`studio.h`、`setup.h`、额外的实验语音、数据库或原仓历史。任何带有自家服务器地址的固件都仅限自用。
+- **Pausing playback** leaves the original, device cache and backups intact. The library currently lets you pause an item, but it has no individual delete control.
+- **To retire an installation**, back up your data, stop Studio and check which state directory and Docker volume belong to it. Follow your platform’s instructions to remove local data and revoke unused API keys. Follow the manufacturer’s instructions to clear personal content and network settings from the device. Flashing the application may leave stored data in place.
+- **For public reports**, share only the version, anonymized steps and synthetic inputs. Keep raw USB logs, personal firmware, private model settings, certificates, recordings, knowledge bases, private IP addresses, account details and machine identifiers out of reports. Treat the device fingerprint as private too.
+- **For public releases**, build from a fresh directory. Exclude `build-local`, `studio.h`, `setup.h`, extra experimental voice files, databases and the original private repository history. Keep any firmware containing a home server address for personal use only.

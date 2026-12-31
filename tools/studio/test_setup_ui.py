@@ -98,6 +98,14 @@ class SetupUI(unittest.TestCase):
         expect(page.locator('#add-asset-button')).to_be_enabled()
         self.assertEqual(self.errors, [])
 
+    def test_local_status(self):
+        self.setup = dict(ai='off', asr='off', voice='off', paired=False, demo=True)
+        self.page.goto("http://127.0.0.1:8027/")
+        self.page.locator("#setup-open").click()
+        expect(self.page.locator("#voice-state")).to_have_text("未开启")
+        expect(self.page.locator("#pair-guide")).to_contain_text("不支持设备配对")
+        expect(self.page.locator("#privacy-mode")).not_to_contain_text("语音合成在本地运行")
+
     def test_course_preview_without_family_history(self):
         from lessons import ITEMS
         page = self.page

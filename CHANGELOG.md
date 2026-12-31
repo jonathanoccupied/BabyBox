@@ -1,4 +1,23 @@
-# BabyBox 2.0.0
+# BabyBox changelog · 更新记录
+
+## Unreleased · 尚未发布
+
+- The repository home page is available in nine languages, with English as the default. The device and Studio interfaces remain in Simplified Chinese.
+- Run a local Studio demo without Docker on macOS or Linux with `python3 babybox.py --local`. This demo runs on one computer without device pairing.
+- Studio Lite for Cloudflare lets you browse the course and organize media. Practice marks and imported files stay in browser storage. Pairing and device sync require the full self-hosted Studio.
+
+- 仓库首页提供九种语言，默认英文。设备和 Studio 界面仍为简体中文。
+- 在 macOS 或 Linux 上运行 `python3 babybox.py --local` 可免 Docker 体验 Studio。本机演示不支持设备配对。
+- 适用于 Cloudflare 的 Studio Lite 轻量版可浏览课程、整理素材。练习标记和导入的文件保存在本机浏览器中。设备配对和同步需使用自托管完整版 Studio。
+
+## v2.0.0
+
+The first standalone open-source release includes nine starter character cards, voice recording and playback, and five groups of experiments. Self-hosted Studio lets parents preview the full course, manage media and review practice records from a paired device.
+
+- New installations default to local access. LAN deployments keep separate credentials and media.
+- Course audio can be generated offline. BabyBox supports eSpeak NG, Piper and Vosk. Online recognition and synthesis require explicit opt-in.
+- Leave chat off or select Ollama, OpenAI, Qwen, DeepSeek or a compatible service.
+- Public firmware contains no home server details. Pairing with Studio requires a separate build. Back up your data before upgrading.
 
 首个独立开源版本。设备提供九张入门字卡、录音回听与五组实验。自托管 Studio 可预览完整课程、管理媒体并查看配对设备的学习记录。
 

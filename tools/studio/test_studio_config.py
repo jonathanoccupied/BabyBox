@@ -51,6 +51,28 @@ class StudioNetwork(unittest.TestCase):
             self.assertEqual(toy.host, LAN + ':8844')
             self.assertEqual(family.host, LAN + ':8845')
 
+    def test_local_loopback_only(self):
+        with patch('server.ssl.SSLContext'), patch('server.Catalog') as catalog, \
+                patch('server.Application') as app, patch('server.HTTP') as http:
+            server.serve_local(self.root)
+            catalog.assert_called_once_with(self.media)
+            app.assert_called_once_with(self.root/'private', catalog.return_value, None)
+            http.assert_called_once_with(('127.0.0.1', 8845), server.Handler)
+            listener = http.return_value.__enter__.return_value
+            self.assertFalse(listener.is_toy)
+            self.assertTrue(listener.local_only)
+            self.assertEqual(listener.host, "127.0.0.1:8845")
+            listener.serve_forever.assert_called_once()
+            catalog.return_value.audio.start.assert_called_once_with(speech=False)
+
+    def test_local_media_link_refused(self):
+        state = self.root / "local"
+        state.mkdir()
+        (state/"media").symlink_to(self.media)
+        with patch('server.HTTP') as http, self.assertRaises(ValueError):
+            server.serve_local(state)
+        http.assert_not_called()
+
     def test_fail_closed_before_opening_any_socket(self):
         from studio_config import lan_ip
         for value in ('10.250.251.9', '192.168.251.12', LAN):

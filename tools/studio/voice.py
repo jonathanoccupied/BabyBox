@@ -39,7 +39,7 @@ def speaker(private):
     return value
 
 
-SPEAKER = speaker(PRIVATE)
+SPEAKER = "" if "BABYBOX_LOCAL_DIR" in os.environ else speaker(PRIVATE)
 
 
 def credential():

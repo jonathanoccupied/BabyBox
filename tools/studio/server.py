@@ -11,6 +11,7 @@ import re
 import shutil
 import ssl
 import tempfile
+import sys
 from threading import BoundedSemaphore, Lock, Thread
 from time import monotonic
 from urllib.parse import parse_qs, urlsplit
@@ -82,6 +83,7 @@ class Application:
 
 
 class HTTP(ThreadingHTTPServer):
+    local_only = False
     request_queue_size = 16
     tls = None
 
@@ -460,6 +462,8 @@ class Handler(BaseHTTPRequestHandler):
             if path=='/':
                 return self.reply(200,ROOT/'index.html','text/html; charset=utf-8')
             if path == '/api/setup':
+                if self.server.local_only:
+                    return self.respond(dict(ai="off", voice="off", asr="off", paired=False, demo=True))
                 return self.respond(dict(ai=ai_provider(self.app.private), voice=tts.provider(),
                     asr=asr_provider(self.app.private), paired=self.app.pairing() is not None,
                     demo=os.environ.get('BABYBOX_DEMO') == '1'))
@@ -581,12 +585,35 @@ def create_app(private,catalog):
     return Application(private,catalog,assistant,replies)
 
 
+def tls_context(private):
+    tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls.minimum_version = ssl.TLSVersion.TLSv1_2
+    tls.load_cert_chain(private/'server.crt', private/'server.key')
+    return tls
+
+
+def serve_local(path):
+    """A parent-only demo. Never reuse the container's wildcard listeners."""
+    private, media = path/'private', path/'media'
+    if not path.is_absolute() or any(entry.is_symlink() for entry in (path, private, media)):
+        raise ValueError("Expected a local state directory without symlinks")
+    tls = tls_context(private)
+    with HTTP(('127.0.0.1', 8845), Handler) as http:
+        catalog = Catalog(media)
+        http.tls = tls
+        http.app = Application(private, catalog, None)
+        http.local_only = True
+        http.is_toy = False
+        http.host = '127.0.0.1:8845'
+        catalog.audio.start(speech=False)
+        print(f"BabyBox Studio  https://{http.host}  •  Ctrl+C to stop", flush=True)
+        http.serve_forever()
+
+
 def serve():
     address=lan_ip()
     private=Path('/run/xiaote')
-    tls=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-    tls.minimum_version=ssl.TLSVersion.TLSv1_2
-    tls.load_cert_chain(private/'server.crt',private/'server.key')
+    tls=tls_context(private)
     catalog=Catalog(Path('/media/xiaote'))
     app=create_app(private,catalog)
     catalog.audio.start(speech=os.environ.get("STUDIO_VOICE_TRANSCRIPTS")=="1" and asr_provider(private)!="off")
@@ -604,4 +631,12 @@ def serve():
 
 
 if __name__=='__main__':
-    serve()
+    if "BABYBOX_LOCAL_DIR" in os.environ:
+        try:
+            serve_local(Path(os.environ["BABYBOX_LOCAL_DIR"]))
+        except KeyboardInterrupt:
+            print("BabyBox Studio stopped")
+        except (OSError, ValueError) as err:
+            sys.exit(f"BabyBox • {err}")
+    else:
+        serve()

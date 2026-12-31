@@ -1,58 +1,115 @@
-![BabyBox · 一起识字，动手做实验](docs/assets/cover.png)
+**English** · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md)
 
-[English](README_EN.md) · [安装](docs/INSTALL.md) · [亲子玩法](docs/LEARN.md) · [声音](tools/VOICES.md) · [AI 与识别](tools/studio/PROVIDERS_CN.md) · [隐私](docs/PRIVACY.md) · [固件](docs/BUILD.md)
+![BabyBox · Learn and play together, offline](docs/assets/cover-global.png)
+
+[Install the device](docs/DEVICE.md) · [Install Studio](docs/INSTALL.md) · [Activities](docs/LEARN.md) · [Voices](tools/VOICES.md) · [AI and speech](tools/studio/PROVIDERS.md) · [Privacy](docs/PRIVACY.md) · [Firmware](docs/BUILD.md)
 
 # BabyBox
 
-**把 ESP-Mosaico 变成孩子可以自己点、家长可以一起玩的学习盒子。** 点开小书，听听「鱼」怎么读，再去绘本里找一找。向右滑进实验室，把小球放到斜坡上，猜猜能不能碰响铃铛。
+**A Mandarin learning box, a hands-on science lab and a family media player for ESP-Mosaico.** Pick 鱼 (*yú*, fish) from two characters. Try floating a toy boat. Ask the bear why steel ships float, then record your own explanation for someone at home.
 
-设备上的启蒙识字、科学实验和录音回听都能断网使用。家长可以在自己的电脑或 NAS 上运行 **BabyBox Studio**，挑选照片、视频、音乐和留言，查看识字进度。**不用注册云账号，也不需要付费语音。**
+[Download the offline firmware](https://github.com/jonathanoccupied/BabyBox/releases/latest) · [Download Studio source (ZIP)](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip) · [Try Studio on a computer](#try-studio-without-a-device) · [Explore all features](docs/FEATURES.md)
 
-## 没有硬件也可以先试
+- **On the box** — nine starter characters, all 135 experiments, local messages and fixed voice commands work offline.
+- **With a paired Studio** — add your own videos, songs and photos, exchange messages and follow a course of 3,000 characters and 635 words and phrases.
+- **With speech recognition and a model** — ask follow-up questions, request media in Mandarin and choose which preferences to remember. Local options are available for every step.
 
-准备 Python 3.10+ 和带 Compose v2 的 Docker，启动 Docker。在包含 `babybox.py` 的目录运行以下命令。首次构建需要下载依赖。
+The device and Studio use Simplified Chinese. Lessons and spoken prompts are in Mandarin. The language bar above switches the documentation. No cloud account or paid voice service is required.
+
+## 1 · Install on ESP-Mosaico
+
+**Play offline** with nine starter characters, all 135 science levels, voice recording and fixed Mandarin commands. Back up the device before updating.
+
+- **Install now over USB.** Download [BabyBox-2.0.0.irisfw](https://github.com/jonathanoccupied/BabyBox/releases/download/v2.0.0/BabyBox-2.0.0.irisfw) and the [checksums and notices](https://github.com/jonathanoccupied/BabyBox/releases/tag/v2.0.0). Follow the [USB walkthrough](docs/DEVICE.md) to check the file, select the device and run `iris system-update --bundle`. No compilation is needed. Never write the package as a raw flash image. Look for the bear, then tap the book to try 鱼.
+- **From the community, once approved.** Get BabyBox’s six-digit code from its listing. With the device off, hold Power to enter Vibe Mode, connect under **Settings → Wi-Fi** and choose **Download**. Enter the code, check the title, download and select **Run**. [Check your bootloader’s button mapping](docs/DEVICE.md).
+- **Want family sync?** Start with the [home setup](#connect-the-box-at-home). You can skip the standalone install. The public firmware contains no home server address.
+
+## 2 · Install BabyBox Studio
+
+| Where | What you get | Start here |
+| --- | --- | --- |
+| Home computer or NAS | Full Studio, pairing, media conversion, messages, reading history and optional voice AI | [Docker on your LAN](#connect-the-box-at-home) |
+| This computer | Explore the course, import media, trim video. No device required. | [Docker demo](#try-studio-without-a-device) or [local Python](#local-python-without-docker) |
+| Cloudflare | Studio Lite with printable study cards and a browser-local media library. No pairing, transcoding or AI. | [One-click setup](docs/CLOUDFLARE.md) |
+
+[![Deploy Studio Lite to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jonathanoccupied/BabyBox)
+
+The button creates a public site in your own account. Practice marks and imported files stay in the current browser. Clearing site data removes them.
+
+### Try Studio without a device
+
+[Download the latest Studio source](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip), extract the entire ZIP and open a terminal in the folder containing `babybox.py`. Use Python 3.10+ (3.12 recommended) and start Docker with Compose v2.20+. The launcher builds and starts the container.
 
 ```sh
 python3 babybox.py
 ```
 
-Windows 在 PowerShell 中运行 `py babybox.py`。
+On Windows, double-click `Start.cmd` or run `py babybox.py`. On macOS you can also run `./Start.command`. Stop the demo with `python3 babybox.py --stop`.
 
-1. 在这台电脑打开 [https://127.0.0.1:8845](https://127.0.0.1:8845)。首次使用自签名证书，请对照终端输出核对证书指纹，再用 `parent` 和终端提示的密码文件登录。
-2. 点 **识字进度**，查看 **看图启蒙**，找一找「鱼、山、小」。没有配对设备时也可以浏览课程字表。
-3. 回到 **素材库**，点 **添加素材**，试着上传一张自己画的画。演示与家庭部署的素材库各自独立。初次启动时素材库为空，下面是演示数据。
+### Local Python without Docker
 
-![BabyBox Studio 素材库。家长可以预览和剪辑视频、播放音乐、查看图片或暂停一条语音](docs/assets/studio.png)
+Use the **main** source folder on macOS or Linux. Install Python 3.12 with venv, OpenSSL and FFmpeg including ffprobe. Run as a regular user. This version runs in the foreground on this computer only and has no voice services. Press Ctrl+C to stop.
 
-## 接上家里的盒子
-
-在家庭电脑或 NAS 上部署时，把占位符替换为**运行 Studio 的主机**在家庭局域网中的 IPv4 地址。首次准备离线语音模型需要下载文件。
-
-```sh
-python3 babybox.py --lan <家庭局域网IPv4> --offline-voice
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r tools/studio/requirements-local.txt
+python3 babybox.py --local
 ```
 
-这条命令启动工作台并配置本地 Vosk 和 Piper。AI 对话需另行开启。给 ESP-Mosaico 安装匹配的固件、配置 Wi-Fi 并完成配对后，盒子才能同步新内容。安装方式、证书和账号见[部署指南](docs/INSTALL.md)，设备步骤见[固件指南](docs/BUILD.md)。只在可信网络中使用，请勿把服务端口直接开放到公网。
+**Sign in to either demo.** Run one at a time. Open [https://127.0.0.1:8845](https://127.0.0.1:8845) and compare the certificate fingerprint with the terminal output. Sign in as `parent` with the password from the file indicated there. Look under **识字进度 → 看图启蒙** for 鱼, 山 and 小. Try adding a drawing under **素材库 → 添加素材**. Each demo starts with its own empty library.
 
-| 孩子想做什么 | 从设备首页开始 | 需要什么 |
-| --- | --- | --- |
-| 认识一个字 | 点小书，听读、二选一、看笔顺。每轮三题 | 内置 9 个字。配对后可从 3,000 个单字和 635 个词句中继续学习 |
-| 做个小实验 | 点左侧烧瓶或向右滑，试试小球、水、平衡、光和工程 | 135 关都在设备上，支持触摸 |
-| 给家人留句话 | 点麦克风进入录音页，再点中央麦克风开始。首页向左滑回听 | 本机可录可听，配对后会同步留言 |
-| 看照片、听故事 | 从电视或耳机进入，左右滑动切换分类 | 新素材来自 Studio。已缓存的素材可离线回放 |
+### Connect the box at home
 
-[从一条小鱼开始的亲子玩法](docs/LEARN.md)还介绍了怎么读懂「已学会」，以及如何把屏幕上的实验带回生活。
+On a computer or NAS running Docker, replace `LAN_IP` with **the Studio host’s private IPv4 address**. For device builds use a [Git clone](docs/BUILD.md). The first launch downloads dependencies. Optional local speech models are downloaded once.
 
-## 选择声音与对话方式
+```sh
+python3 babybox.py --lan LAN_IP --offline-voice --firmware-header
+```
 
-设备内置语音随资源包播放。Studio 的动态朗读默认用本地 **eSpeak NG**，提供柔和、明快、沉稳三种预设，也可换用 **Piper**。想和小熊对话，可以分别配置 **Vosk** 语音识别和本地 **Ollama** 模型，也可以选择 DeepSeek、OpenAI、Qwen 或兼容接口。豆包识别和朗读可选。
+1. Open the HTTPS address printed by the launcher on port 8845. Verify the certificate and sign in as `parent` with the LAN password. Keep ports 8844 and 8845 private.
+2. Follow [build and USB pairing](docs/BUILD.md) to place `build-local/studio.h` in your SDK project, build and install a private package, set up Wi-Fi, then pair using the filtered USB log. Use the same host and voice options for pairing.
+3. Upload a test picture, wait for sync and open the album on the box. The command above enables Vosk and Piper. Configure chat separately. See [installation, backups and stopping Studio](docs/INSTALL.md).
 
-在 **使用指南** 中检查配对状态、识别、对话和朗读分别由谁处理。云端可能收到语音或对话文本，并产生费用。请先查看[数据流与隐私](docs/PRIVACY.md)，再按[声音指南](tools/VOICES.md)和[服务配置](tools/studio/PROVIDERS_CN.md)选择。
+## Explore the features
 
-## 一起改进 BabyBox
+### What children can do on the box
 
-欢迎反馈读音、补充实验玩法或改进部署流程。提交问题时请附版本、复现步骤、预期结果和实际表现。请用自制示例复现，隐去儿童信息、设备标识、地址和凭据。课程资料来源与单独许可见[课程说明](tools/studio/LESSONS.md)。
+<img src="docs/assets/device.png" width="24%" alt="Home"> <img src="docs/assets/reading.png" width="24%" alt="Find the fish"> <img src="docs/assets/ramp.png" width="24%" alt="Ramp challenge"> <img src="docs/assets/pond.png" width="24%" alt="Sink or float">
 
-[设备交互代码](components/app_hello/) · [Studio 源码](tools/studio/) · [固件构建与测试](docs/BUILD.md)
+| Activity | How it works |
+| --- | --- |
+| Talk to the bear | On the home screen, tap the bear or say **小特小特**. Try the fixed command “听歌” (play music). With the assistant configured, say “打开相册” (open the album), request a song or video by topic, set the volume or ask a question. |
+| Remember a favorite | Try “记住我最喜欢蓝色” (remember that I like blue best). The assistant can recall, update and forget five kinds of preferences shared by one device. It can also reuse up to three exchanges within 90 seconds in the same session. |
+| Watch a video | Open the TV, pick a thumbnail, tap the center to pause or resume and swipe up or down to change videos. |
+| Listen and browse photos | Tap the headphones for music and stories. Playback can continue while browsing the photo album. Swipe sideways between media categories. The standalone box includes a train sound. The family library starts empty. |
+| Leave a message | Open the recorder, then tap the microphone to record up to 20 seconds. Swipe left from home to replay messages with a waveform. A voice command can open the recorder. Recording starts with a tap. |
+| Read together | Tap the book. Listen, choose between two characters and replay the stroke animation. Each round has three questions. |
+| Run an experiment | Tap the flask or swipe right to explore balls, water, balance, light and engineering. Every level works by touch. Some also respond to tilt. Progress stays on the box. |
+| Adjust the device | The orange AI button opens volume, brightness, screen timeout and Wi-Fi settings. |
 
-[参与贡献](CONTRIBUTING.md) · [版本记录](CHANGELOG.md) · [安全反馈](SECURITY.md) · [许可与来源](THIRD_PARTY.md)
+### What parents can do in Studio
+
+- **Curate a library.** Drop in several files, play a preview, edit titles and aliases and check the square photo crop. Studio prepares the files for the box. Save a short video clip without replacing the original.
+- **Manage playback.** Enable or pause individual items. Changes reach the device on its next successful sync. Available cached media can play offline.
+- **Send a reply.** Record up to 60 seconds in the browser, listen back and upload. Messages copied from the box start with playback disabled in Studio.
+- **Follow reading progress.** See first attempts and hints from the last seven days, review dates and practice by character or phrase. [View a sample report](docs/assets/progress.png).
+- **Check the setup.** See pairing, recognition, chat and voice settings separately. Configure providers on the host.
+
+[Device and Studio walkthrough](docs/FEATURES.md) · [Try a family activity](docs/LEARN.md)
+
+![BabyBox Studio showing a sample video, music, picture and paused voice message](docs/assets/studio.png)
+
+## Choose a voice and an optional conversation service
+
+The device plays bundled Mandarin prompts. Studio reads dynamic replies locally with **eSpeak NG** by default, with gentle, bright and calm presets. **Piper** is another local option. For conversations, combine **Vosk** recognition and a local **Ollama** model, or choose DeepSeek, OpenAI, Qwen or a compatible service. Doubao recognition and speech synthesis are optional.
+
+Open **使用指南** (getting started) in Studio to check pairing, recognition, chat and speech synthesis separately. A cloud service may receive audio or text and may charge for requests. Review [privacy](docs/PRIVACY.md), [voice options](tools/VOICES.md) and [provider configuration](tools/studio/PROVIDERS.md) before enabling one.
+
+## Help improve BabyBox
+
+Pronunciation corrections, new family activities and easier installation paths are welcome. Include the version, steps to reproduce and expected and actual results. Use synthetic examples. Keep children's information, device identifiers, addresses and credentials private. See [course notes](tools/studio/LESSONS.md) for sources and separate licenses.
+
+[Device interaction code](components/app_hello/) · [Studio source](tools/studio/) · [Build and test](docs/BUILD.md)
+
+[Contributing](CONTRIBUTING.md) · [Release notes](CHANGELOG.md) · [Security](SECURITY.md) · [Licenses and credits](THIRD_PARTY.md)

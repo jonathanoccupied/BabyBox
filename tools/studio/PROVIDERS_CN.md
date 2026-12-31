@@ -1,6 +1,6 @@
 # BabyBox · 对话和语音识别
 
-[English](PROVIDERS.md) · [应用指南](../../README.md)
+[English](PROVIDERS.md) · [应用指南](../../README.zh-CN.md)
 
 离线实验、媒体管理和内置语音无需申请 AI 密钥。要用普通话和小熊对话，可以分别选择**语音识别、对话模型、语音合成**。识别负责听懂孩子说的话，模型生成回答，合成负责朗读。只启用本地朗读不会自动启用识别或聊天。
 
@@ -45,7 +45,7 @@ BABYBOX_ASR=vosk
 ## 本地语音识别
 
 1. 在 Studio 运行环境安装 [Vosk](https://pypi.org/project/vosk/0.3.45/)。Linux x86-64 或 ARM64 使用 `vosk==0.3.45`。在 macOS 本地开发可使用 `vosk==0.3.44`。
-2. 在项目根目录运行 `python3 tools/models.py --dir build-local/private --asr`，即可下载或校验普通话模型。将 `build-local/private` 换成实际挂载到 `/run/xiaote` 的宿主机目录。加 `--piper` 可同时安装本地朗读模型，加 `--cache build-local/cache --offline` 可完全断网使用已备好的缓存。详见[语音指南](../VOICES.md)。
+2. 在项目根目录运行 `python3 tools/models.py --dir build-local/private --asr`，即可下载或校验普通话模型。将 `build-local/private` 换成实际挂载到 `/run/xiaote` 的宿主机目录。加 `--piper` 可同时安装本地朗读模型，加 `--cache build-local/cache --offline` 可完全断网使用已备好的缓存。详见[语音指南](../VOICES.zh-CN.md)。
 3. 确认容器能读到 `/run/xiaote/vosk-model/am/final.mdl`。设置 `BABYBOX_ASR=vosk`，重建 Studio 容器。服务只加载显式提供的本地目录。
 4. 用测试语句验证识别，再检查意图与回放。关闭识别用 `BABYBOX_ASR=off`。豆包识别须明确选择 `doubao` 并提供 `speech` 密钥。豆包定制朗读另需私有的 `speaker` 文件，或供本地生成工具使用的 `BABYBOX_DOUBAO_SPEAKER`。
 

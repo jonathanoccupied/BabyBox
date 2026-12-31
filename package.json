@@ -1,0 +1,21 @@
+{
+  "name": "babybox-studio-lite",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "cf build",
+    "dev": "cf dev --local",
+    "test": "node --test tests/lite.test.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.4.0",
+    "vite": "8.4.6"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}

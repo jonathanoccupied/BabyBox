@@ -1,6 +1,7 @@
-"""Start a private BabyBox Studio using Python 3.10+ and Docker Compose."""
+"""Start a private BabyBox Studio with Docker Compose or as a local Python demo."""
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,7 @@ from provision import pair_digest, private_address
 
 def parse(args=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--local", action="store_true", help="run a foreground demo without Docker on this computer only")
     parser.add_argument("--state", type=Path, default=Path.home()/".babybox")
     parser.add_argument("--lan", metavar="IP", help="bind only to this private LAN address")
     parser.add_argument("--pair", type=Path, metavar="USB.json")
@@ -44,7 +46,7 @@ def exclusive(path, text):
         out.write(text)
 
 
-def initialize(path, ip):
+def initialize(path, ip, *, local=False):
     # Move the whole installation into place only after every credential is valid.
     path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=path.parent) as folder:
@@ -52,7 +54,10 @@ def initialize(path, ip):
         private = stage/"private"
         stage.mkdir(mode=0o700)
         private.mkdir(mode=0o700)
-        prefix = ["openssl"] if shutil.which("openssl") else [
+        openssl = shutil.which("openssl")
+        if local and not openssl:
+            raise ValueError("Install openssl to start the local demo")
+        prefix = [openssl] if openssl else [
             "docker","run","--rm","--network=none","-v",f"{private}:/work",
             "-w","/work","python:3.12.13-slim-bookworm","openssl"]
         conf = ("[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n"
@@ -74,7 +79,7 @@ def prepare(args,path,ip):
     if path.is_symlink() or (path/"private").is_symlink():
         raise ValueError("Refusing symlink")
     if not path.exists():
-        initialize(path,ip)
+        initialize(path,ip,local=args.local)
     exclusive(path/"address",ip+"\n")
     private = path/"private"
     if not all((private/f).is_file() for f in ("admins","server.key","server.crt")):
@@ -115,7 +120,40 @@ def compose(args,env):
     subprocess.run([*cmd,"up","-d","--no-build","--wait","--wait-timeout","120"],env=env,check=True)
 
 
+def launch_local(args):
+    if (args.lan is not None or args.pair or args.firmware_header or args.offline_voice
+            or args.preset != "gentle" or args.cache or args.stop):
+        raise ValueError("--local runs a standalone demo only. Stop it with Ctrl+C.")
+    if os.name != "posix":
+        raise ValueError("Use Docker Compose on Windows, or run --local inside Linux")
+    path = args.state.expanduser().resolve()/"local"
+    if path.is_relative_to(ROOT):
+        raise ValueError("Store credentials outside the source tree")
+    tools = ("openssl",) if args.prepare_only else ("openssl", "ffmpeg", "ffprobe")
+    for tool in tools:
+        if not shutil.which(tool):
+            raise ValueError(f"Install {tool} to start the local demo")
+    if not args.prepare_only and any(importlib.util.find_spec(pkg) is None for pkg in ("pyvips", "requests")):
+        raise ValueError("Install local dependencies with python -m pip install -r tools/studio/requirements-local.txt")
+    old = os.umask(0o077)
+    try:
+        prepare(args, path, "127.0.0.1")
+        if args.prepare_only:
+            return
+        env = dict(os.environ, BABYBOX_LOCAL_DIR=str(path), BABYBOX_DEMO="1",
+                   STUDIO_LAN_IP="127.0.0.1", STUDIO_VOICE_TRANSCRIPTS="0",
+                   BABYBOX_ASR="off", BABYBOX_AI_PROVIDER="off",
+                   BABYBOX_RESERVE_GIB=os.environ.get("BABYBOX_RESERVE_GIB", "2"))
+        # Replace the launcher so Ctrl+C shuts down the sole process and listener.
+        sys.stdout.flush()
+        os.execve(sys.executable, [sys.executable, "-u", str(STUDIO/"server.py")], env)
+    finally:
+        os.umask(old)
+
+
 def launch(args):
+    if args.local:
+        return launch_local(args)
     if not args.lan and (args.pair or args.firmware_header):
         raise ValueError("--pair and --firmware-header require --lan IP")
     ip = private_address(args.lan) if args.lan else "127.0.0.1"
