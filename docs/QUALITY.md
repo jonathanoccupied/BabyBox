@@ -25,7 +25,7 @@ Let your child try ringing the bell before showing how. Reverse the goal. Ask wh
 
 ## Local checks and open questions
 
-- **Device story.** Host tests passed for 16 paths, 31 visual states, four endings and 13 lines. The story state machine, drawing and view each reached 100% line coverage. Two native simulator journeys covered replay, back, alternate endings, restart and exit. Hardware sound, touch and discovery by children remain open.
+- **Device story.** Host tests passed for 16 paths, 31 visual states, four endings and 13 lines. The story state machine, drawing and view each reached 100% line coverage. All 16 routes ran on the native simulator with caption and voice length checks, replay, back, alternate endings, restart and exit. Hardware sound, touch and discovery by children remain open.
 - **Browser.** Nine Node tests, two site tests and three standalone file tests passed. Offline Chrome exercised touch, alternate endings and 3,635 cards. The ball uses 121 paths from the C solver. Cross-tab edits, conflicts, import preview and undo were tested. Mobile hardware, other browsers and voluntary replay remain open.
 - **Device.** ESP32-S31 with ESP-IDF 6.2 built a full bundle. Host tests cover 1,452 slope cases, all ten goals, passing a challenge and intermediate redraws. The native simulator starts and responds. Reading and audio decoder line coverage measured 95.64% and 100%. Physical USB, frame times, buttons, audio, standby and power recovery remain open.
 - **Content.** The C decoder processed all 41 advanced hints with length, level and truncation checks. The second pack is optional and a valid paired course takes priority. Independent listening and teaching review and long-term retention remain open.

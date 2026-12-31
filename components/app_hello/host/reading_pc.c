@@ -13,8 +13,17 @@
 static struct {
     uint8_t *course,*pictures,*lab,*hints,*explore,*story;
     size_t count,bytes,lab_size,hint_size,explore_size,story_size;
+    bool silent;
     AudioQueueRef output;
 } preview;
+
+// Automated runs can still verify the real decoder without opening a speaker.
+void reading_pc_init(void)
+{
+    const char *setting=getenv("BABYBOX_SIM_SILENT");
+    preview.silent=setting && !strcmp(setting,"1");
+    if (preview.silent) fprintf(stderr,"sim-audio silent\n");
+}
 
 static uint8_t *load_file(const char *name,size_t *n)
 {
@@ -127,6 +136,11 @@ bool port_read_aloud(const reading_cue_t *cue)
     int16_t *pcm=NULL;
     size_t n=reading_pcm(cue,&pcm);
     if (!n) return false;
+    if (preview.silent) {
+        fprintf(stderr,"sim-audio samples=%zu\n",n);
+        free(pcm);
+        return true;
+    }
     reading_pc_stop();
     AudioStreamBasicDescription fmt={.mSampleRate=16000,.mFormatID=kAudioFormatLinearPCM,
         .mFormatFlags=kLinearPCMFormatFlagIsSignedInteger|kLinearPCMFormatFlagIsPacked,

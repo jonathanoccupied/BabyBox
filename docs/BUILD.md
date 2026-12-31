@@ -93,6 +93,20 @@ python3 mosaico.py project sim --project "$app" --headless --duration 3
 python3 mosaico.py project sim --project "$app" --interactive
 ```
 
+**Optional silent story check.** From the SDK root, start the simulator as shown below. This process decodes reading, lab and story speech and logs sample counts without opening a speaker. Other runs keep their usual audio settings.
+
+```bash
+mkdir -p "$app/build-tests"
+BABYBOX_SIM_SILENT=1 python3 mosaico.py project sim --project "$app" --interactive 2>&1 | tee "$app/build-tests/story-sim.log"
+```
+
+In another terminal at the SDK root, use an environment with Playwright, Pillow and Chrome. Substitute the local URL printed by the simulator. Leave the preview untouched while the test checks all 16 routes, speech lengths for 13 captions, alternate endings, replay, back and exit. Press Ctrl+C in the original terminal when done.
+
+```bash
+cd projects/babybox
+python3 tests/story_touch.py --url http://127.0.0.1:3222/ --sim-log build-tests/story-sim.log
+```
+
 Build the application and the full system update bundle. The bundle includes models and local media. Building it leaves the device untouched.
 
 ```bash

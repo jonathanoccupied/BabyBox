@@ -91,6 +91,20 @@ python3 mosaico.py project sim --project "$app" --headless --duration 3
 python3 mosaico.py project sim --project "$app" --interactive
 ```
 
+**可选，静音跑完纸船故事。** 在 SDK 根目录执行下面第一组命令。这个选项只影响本次模拟器的识字、实验和故事语音。它照常解码，在日志中写入采样数，不打开扬声器。停止模拟器后，正常启动不受影响。
+
+```bash
+mkdir -p "$app/build-tests"
+BABYBOX_SIM_SILENT=1 python3 mosaico.py project sim --project "$app" --interactive 2>&1 | tee "$app/build-tests/story-sim.log"
+```
+
+在另一个终端从 SDK 根目录进入应用。使用装有 Playwright、Pillow 与 Chrome 的环境，把地址改为刚刚输出的本机地址。测试期间不要手动操作预览。脚本逐条核对 16 条路线、13 条字幕对应的语音长度、换结局、重听、返回和退出。完成后在原终端按 Ctrl+C。
+
+```bash
+cd projects/babybox
+python3 tests/story_touch.py --url http://127.0.0.1:3222/ --sim-log build-tests/story-sim.log
+```
+
 构建应用和完整更新包。包内包含模型和本地媒体，生成后不会自动写入设备。
 
 ```bash

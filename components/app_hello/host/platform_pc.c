@@ -90,6 +90,7 @@ static bool read_levels(const char *path)
 
 bool port_init(void)
 {
+    reading_pc_init();
     const char *file=getenv("BABYBOX_PREVIEW");
     if (file) pc.video=fopen(file,"rb");
     const char *chat=getenv("BABYBOX_SIM_CHAT");
