@@ -13,5 +13,8 @@ typedef enum {
 // Called by the UI task. Returns false if the cue could not be queued.
 bool lab_say(lab_cue_t cue);
 bool lab_chime(void);
+// One short action per group of three advanced levels. Missing audio is nonfatal.
+bool lab_say_hint(unsigned index);
+const uint8_t *port_lab_hints(size_t *bytes);
 // The host and board each lend a read-only pack until shutdown.
 const uint8_t *port_lab_audio(size_t *bytes);

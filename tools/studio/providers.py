@@ -32,7 +32,11 @@ def ai_provider(private):
 
 
 def asr_provider(private):
-    return _selected("BABYBOX_ASR", ("doubao", "vosk"), "doubao", private/"speech")
+    # A key may belong to the synthesis service only. Never infer microphone consent.
+    name = os.environ.get("BABYBOX_ASR") or "off"
+    if name not in ("off", "doubao", "vosk"):
+        raise ValueError("Unsupported BABYBOX_ASR")
+    return name
 
 
 def _local(host):

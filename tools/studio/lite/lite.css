@@ -56,3 +56,147 @@ footer { margin:22px 0; padding:16px 0; border-top:1px solid var(--line) }
   article { break-inside:avoid }
   body { background:white }
 }
+
+/* Keep each activity self-contained on narrow screens. */
+[hidden] { display:none !important }
+button { transition:background .15s,transform .15s }
+button:active:not(:disabled) { transform:translateY(2px) }
+button:disabled { cursor:default }
+#mark-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; border:0; padding:0; margin:0 }
+#mark-actions legend { position:absolute; clip-path:inset(100%); width:1px; height:1px; overflow:hidden }
+#mark-actions button,#preview button { font-size:14px; padding:9px 12px }
+#preview { margin-top:10px; padding:14px; background:white; border-radius:18px }
+#preview p { margin-bottom:10px }
+#merge { background:#a2edd7 }
+#mark-info { margin:6px 0 16px; color:var(--blue) }
+.game-title { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:26px 0 20px }
+.game-title h1 { font-size:clamp(26px,3.5vw,40px); letter-spacing:.015em; line-height:1.24 }
+.game-title p { font-size:16px }
+#sound { display:flex; align-items:center; justify-content:center; gap:7px; flex-shrink:0; min-height:44px; background:#fffef8; border:1px solid var(--line) }
+#sound[aria-pressed=true] { background:#b4efda }
+#sound[aria-pressed=true] .silent,#sound[aria-pressed=false] .audible { display:none }
+.play-layout { display:grid; grid-template-columns:1.62fr 1fr; gap:22px; align-items:start }
+.scene,.controls { border-radius:30px; overflow:hidden; background:#fffef8; border:1px solid #e9d9be; box-shadow:0 5px 0 #f2e5ca }
+#world { display:block; width:100%; touch-action:none; user-select:none; cursor:grab }
+#world:active { cursor:grabbing }
+#world .sleeping,#world.night:not(.woke) .awake { display:none }
+#world.night:not(.woke) .sleeping { display:inline }
+#world.night .hills { opacity:.66 }
+#result { padding:16px 8px; font-size:clamp(15px,1.45vw,19px); text-align:center; font-weight:750; color:var(--blue) }
+.controls { padding:clamp(16px,2vw,28px); display:grid; gap:13px }
+.controls h2 { font-size:21px; margin:0 }
+.controls label { font-weight:700; margin-top:5px }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.controls button { padding:10px 4px; min-height:46px; font-size:16px; border-radius:17px }
+.goals button { display:flex; justify-content:center; align-items:center; gap:5px; background:#f8f1e2 }
+.goals svg { width:26px; height:26px; fill:none; stroke:currentColor; stroke-width:2.2px; stroke-linecap:round; stroke-linejoin:round }
+#ring[aria-pressed=true] { background:#ffdb70; color:#583416 }
+#quiet[aria-pressed=true] { background:#535685; color:white }
+#height { width:100%; accent-color:#cc4c3f; padding:0; margin:-6px 0; height:32px; cursor:pointer }
+#go { background:#343779; color:white; font-size:19px; min-height:54px; box-shadow:0 4px 0 #232653 }
+#pass { background:#afeadc; margin-top:4px }
+.cards button { background:#fffef8; border:1px solid #e4d6bb; font-size:15px }
+#puzzle-info { text-align:center; font-size:13px }
+.how { margin-top:22px; padding:6px 0 }
+.how summary { cursor:pointer; font-weight:700; color:var(--blue) }
+.how p { margin:10px 0 }
+@media(max-width:900px) {
+  .play-layout { grid-template-columns:1.25fr 1fr; gap:14px }
+  .controls { gap:10px }
+  .controls button { font-size:14px }
+  .goals svg { width:22px }
+  nav { gap:3px }
+}
+@media(max-width:740px) {
+  header { justify-content:center; gap:6px; padding:10px 0 }
+  .brand img { width:38px }
+  .brand b { font-size:25px }
+  nav { padding:4px; width:100%; justify-content:center; max-width:460px }
+  nav button { flex:1; font-size:15px; padding:9px 2px }
+  .game-title { margin:14px 0 }
+  .game-title p { font-size:14px }
+  #sound { padding:8px 10px; gap:4px; font-size:14px }
+  .play-layout { grid-template-columns:100% }
+  .scene,.controls { border-radius:22px }
+  #result { padding:12px 4px; font-size:14px }
+  .controls { gap:9px; padding:14px; grid-template-columns:1fr 1fr }
+  .controls > :not(#go):not(#pass) { grid-column:1/-1 }
+  .controls h2 { font-size:17px }
+  .controls button { min-height:44px; font-size:15px }
+  #go,#pass { margin:2px 0 5px; min-height:46px; font-size:16px }
+  .controls label { margin:0; font-size:14px }
+  #height { margin:-4px 0 }
+}
+@media(prefers-reduced-motion:reduce) {
+  button { transition:none }
+}
+@media print {
+  #mark-actions,#preview,#mark-info { display:none }
+  #cards { gap:8px }
+  #cards article { padding:8px 4px; gap:5px }
+}
+#bear { cursor:pointer }
+@media(min-width:901px) {
+  .controls { min-height:100%; align-content:space-between }
+}
+nav button { scroll-margin-top:130px }
+#world { -webkit-tap-highlight-color:transparent }
+#scope { font-size:13px; margin:10px 0 }
+#profile { margin-left:auto; background:#fffdf7; margin-right:12px; padding:9px 10px }
+.game-title { margin-top:14px }
+@media(max-width:740px) {
+  #profile { margin-right:0; font-size:14px; padding:8px 6px }
+  #scope { font-size:12px }
+  .game-title { margin-top:10px }
+}
+@media(max-width:400px) {
+  .brand { gap:4px; font-size:13px }
+  .brand b { font-size:19px }
+  .brand img { width:30px }
+  #profile { font-size:13px; padding:7px 3px }
+}
+@media print { #profile,#scope { display:none } }
+
+/* Paper boat relay. Only the active scene is rendered. */
+#chapter { color:var(--blue); white-space:nowrap; font-size:18px }
+#river { display:block; width:100% }
+#river:not([data-weather=wind]) .gust,
+#river:not([data-weather=fog]) .mist,
+#river:not([data-helper=sail]) .leaf,
+#river:not([data-helper=fish]) .fish,
+#river:not([data-helper=bell]) .brass,
+#river:not([data-helper=fireflies]) .flies,
+#river:not([data-light=tower]) .lit-tower,
+#river:not([data-light=sky]) .shore-light,
+#river[data-destination=nest] .tower-art,
+#river[data-destination=tower] .nest-art { display:none }
+#river[data-destination=both] .nest-light { transform:translate(-90px,23px) scale(.93) }
+#river[data-destination=both] #duckling { transform:translate(250px,230px) }
+#river[data-destination=nest] #duckling { transform:translate(480px,251px) }
+#river[data-destination=nest]:not([data-light=boat]) #duckling { transform:translate(399px,206px) }
+#river[data-destination=nest][data-light=nest] #duckling { transform:translate(389px,207px) scale(.8) }
+#tale { padding:20px 24px; color:var(--ink); font-size:19px; line-height:1.7; font-weight:650 }
+#continue-tale { color:var(--ink); font-size:17px; line-height:1.7 }
+.story-panel { gap:15px }
+.story-panel #options button { min-height:122px; background:#ffdf82; color:#543222 }
+.story-panel #options button+button { background:#b3ecda; color:#204946 }
+.story-panel #options span { display:block; font-size:38px; margin-bottom:4px }
+#another-ending { background:var(--blue); color:white }
+.tale-note { font-size:13px }
+@media(prefers-reduced-motion:no-preference) {
+  #star-location circle { animation:glowing 3.2s ease-in-out infinite alternate }
+  @keyframes glowing { from { opacity:.62 } to { opacity:1 } }
+  .gust,.mist,.flies { animation:drift 3s ease-in-out infinite alternate }
+  @keyframes drift { from { transform:translateX(-9px) } to { transform:translateX(8px) } }
+}
+@media(max-width:900px) {
+  nav button { padding-inline:8px }
+  #tale { font-size:16px; padding:15px }
+  #continue-tale { font-size:15px }
+}
+@media(max-width:740px) {
+  nav button { font-size:14px; padding-inline:0; white-space:nowrap }
+  .story-panel { gap:9px }
+  .story-panel #options button { min-height:84px; padding:5px 2px }
+  .story-panel #options span { font-size:28px; margin-bottom:0 }
+}

@@ -2,6 +2,18 @@
 
 ## Unreleased · 尚未发布
 
+### Family play · 2.1.0-dev
+
+- Run Studio Lite offline as one HTML file. Try two ball goals, a story relay, four profiles and conflict-aware practice backups.
+- The device adds five toys, ten goals, 41 advanced hints and 12 more characters. Install matching application and library images together in a full bundle.
+- Studio fixes ARM64 Vosk startup, adds speech checks and local voice previews and keeps message backups off until a paired parent opts in. Old firmware can still transmit. [Upgrade boundaries](docs/QUALITY.md).
+
+- 离线单文件试玩加入「别吵醒小熊」和《纸船送星星》。支持四种档案、跨标签冲突提示、标记导出、导入预览和撤销。
+- 设备增加五件玩具、十个目标、41 组进阶提示和第二包 12 字。升级请用应用与素材匹配的完整包。
+- 工作台修复 ARM64 识别服务启动问题，增加语音自检和本地试听。留言备份默认关闭，旧固件仍可能发送。[版本和验收范围](docs/QUALITY.zh-CN.md)
+
+### Earlier changes on this branch · 其他更新
+
 - New device builds default to a 1-minute screen timeout and keep saved preferences. On battery, 10 more idle minutes with the screen off trigger shutdown. Music, recordings and pending storage operations are protected.
 - The repository home page is available in nine languages, with English as the default. The device and Studio interfaces remain in Simplified Chinese.
 - Run a local Studio demo without Docker on macOS or Linux with `python3 babybox.py --local`. This demo runs on one computer without device pairing.

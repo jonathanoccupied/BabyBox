@@ -96,7 +96,10 @@ python3 "$runner" --project "$app" build
 cmake --build "$app/build" --target system-update-bundle
 bundle="$app/build/babybox-system-update.irisfw"
 test -s "$bundle"
+python3 "$app/tools/check_bundle.py" "$bundle" --version 2.1.0-dev
 ```
+
+开发版把识字插图移入只读素材分区，请使用同一版本的完整更新包。不要单刷应用或混用旧素材。上面最后一条命令检查本地构建的分区目标、容量、摘要和应用版本，不能证明发布者身份。每次切换版本都使用全新的构建目录，避免复用旧的 sdkconfig。
 
 不得公开带家庭头文件的产物、原始构建目录、日志或调试符号。检查待发布包中是否包含本机路径、私有地址、证书、凭据或私人素材。
 

@@ -98,7 +98,10 @@ python3 "$runner" --project "$app" build
 cmake --build "$app/build" --target system-update-bundle
 bundle="$app/build/babybox-system-update.irisfw"
 test -s "$bundle"
+python3 "$app/tools/check_bundle.py" "$bundle" --version 2.1.0-dev
 ```
+
+The development build moves the illustrations to the read-only content partition. Use the entire matching bundle. Mixing versions or flashing just the application can break reading. The final command checks local partition targets, capacity, hashes and application version. It cannot authenticate a publisher. Use a fresh build directory per version to avoid inheriting old sdkconfig settings.
 
 Keep any build that uses a household header private. Never publish raw build directories, logs or debug symbols. Check any release candidate for local paths, private addresses, certificates, credentials and personal media.
 

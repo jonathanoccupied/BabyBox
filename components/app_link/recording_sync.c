@@ -151,6 +151,15 @@ void recording_sync_step(bool disk)
         archive.cursor=id+1;
         uint32_t physical=app_media_message_identity(id);
         if (physical && archive.receipts->physical[id]==physical) continue;
+        // Preflight every transfer, including retries. A missing or older
+        // server never grants access. Do this before exporting any audio.
+        char permission[8];
+        if (link_download("/recordings/permission",permission,sizeof permission)!=5 ||
+            memcmp(permission,"allow",5) || link_playing()) {
+            archive.cursor=id;
+            archive.wait=RETRY_TICKS;
+            return;
+        }
         uint8_t hash[16];
         if (!physical || !upload(id,physical,hash)) {
             archive.wait=RETRY_TICKS;

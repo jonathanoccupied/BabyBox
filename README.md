@@ -8,6 +8,16 @@
 
 **A Mandarin learning box, a hands-on science lab and a family media player for ESP-Mosaico.** Pick 鱼 (*yú*, fish) from two characters. Try floating a toy boat. Ask the bear why steel ships float, then record your own explanation for someone at home.
 
+### Play together in 90 seconds · development build
+
+**Open `BabyBox-Lite.html` in a browser.** Release the red ball high on the slope to ring the bell. Tap the bear and try to keep the bell quiet. Pass the challenge to someone else, or take turns telling the paper boat story. No hardware, network, account or microphone is required. [Family activities](docs/LEARN.md)
+
+Starting from this source tree? With Node.js 24 and Python 3.10+, run `npm ci && npm run build:offline` from the root. The first build needs internet access. Open `build-release/BabyBox-Lite.html`. Browsers may restrict storage for local files. Export important marks.
+
+**Choose your version.** The `2.1.0-dev` device build adds five family toys, 12 more characters and 41 spoken hints. The published v2.0.0 device download and its USB wizard below predate these additions. Home pairing still requires a private build. [Validation status](docs/QUALITY.md)
+
+### Use the published release
+
 [Download the offline firmware](https://github.com/jonathanoccupied/BabyBox/releases/latest) · [Download Studio source (ZIP)](https://github.com/jonathanoccupied/BabyBox/archive/refs/heads/main.zip) · [Try Studio on a computer](#try-studio-without-a-device) · [Explore all features](docs/FEATURES.md)
 
 - **On the box** — nine starter characters, all 135 experiments, local messages and fixed voice commands work offline.

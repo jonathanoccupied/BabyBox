@@ -25,8 +25,12 @@ RUN python -m pip check && python -B -c "from importlib.util import find_spec; a
 
 FROM base AS offline
 USER root
+# The ARM64 Vosk wheel links libatomic.so.1. Test the native imports as the runtime user.
+RUN apt-get update -qq && apt-get install -y --no-install-recommends libatomic1 && rm -rf /var/lib/apt/lists/*
 RUN python -m pip install --no-cache-dir vosk==0.3.45 numpy==2.2.6 onnxruntime==1.22.1 pypinyin==0.55.0
 USER 1000:100
+COPY --chmod=0644 tools/studio/album-sample.wav ./
+RUN python -B -c "import vosk, onnxruntime, pypinyin; from voice_lab import sample; sample()"
 ENV STUDIO_MEDIA_ONLY=1
 
 FROM base AS media

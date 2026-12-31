@@ -386,6 +386,7 @@ void engineer_step(lab_t *s)
               : n<=9 ? robot_step(s) : n<=12 ? magnet_step(s) : v[0]==(n==14 ? 7 : 6);
     if (!done) v[DWELL]=0;
     else if (++v[DWELL]>=15) s->solved=true;
+    if (s->family.enabled && !done && !v[RUN] && !v[FLASH]) s->active=false;
 }
 
 void engineer_draw(const lab_t *s,canvas_t p)

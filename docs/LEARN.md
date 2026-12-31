@@ -6,6 +6,24 @@
 
 Start with a drawing, a question and something to try. All three activities below work offline on a box with the bundled resources installed. If you do not have a box yet, open **识字进度** (reading progress) in Studio, choose a few characters and make paper cards.
 
+## Let your child set the challenge · development build
+
+**No hardware.** Open `BabyBox-Lite.html`. Release the ball high on the slope and wait for it to stop. Tap the bear to change the goal. Step back and let your child choose the next starting point. Even in silence, the bell swings on contact. Save a successful attempt with 保存题卡, then choose 换人挑战. The next player predicts, tries, then watches the replay. The slider and release button also work.
+
+**On a development box**, tap the red ball above the bear. Tap the top to change goals or the speaker to request help. Use the bottom controls to retry, change toys or pass the challenge. Only the latest card is kept. The ball replays the last attempt, even a miss. Other toys share the puzzle only. The flask still opens all 135 levels. Tap the lightbulb in advanced levels for a spoken hint.
+
+| Toy | Take turns | Ask just one question |
+| --- | --- | --- |
+| Ball | Ring the bell, then keep the bear asleep | Which went farther? Show me. |
+| Boat | Try both waterlines by changing the cargo | What happens to the edge of the boat with another box? |
+| Seesaw | Move only the block on the right to raise and lower that end | Why does it move when both sides have one block? |
+| Shadow | Match both sizes of the rabbit | What happens when your hand moves nearer a light? |
+| Robot | Use arrows to deliver two letters | Where would the robot go if we changed one arrow? |
+
+**Wind down.** Choose 接故事 in Lite. Take turns choosing the paper boat’s destination, the weather, a helper and where the star goes. Invite your child to trace the route, or stop there. Two days later look for 星 or 月 in a book and wait before helping. Let a new attempt be a discovery.
+
+Offline reading in the development build rotates between the first nine and **大、云、雨、星、风、光、草、花、树、叶、虫、木** at round boundaries. Leaving mid-round can repeat cards.
+
 ## 1 · Find the fish
 
 <img src="../tools/reading/fish.svg" alt="The orange fish from the reading activity" width="180">
@@ -37,7 +55,7 @@ Draw the two places where the ball stopped. Or switch roles and ask your child t
 
 Tap the microphone on the home screen to open the recorder. **Recording starts when you tap the center microphone.** Invite your child to finish the sentence “Today I discovered…” or say it yourself. Tap stop to save. Swipe left from home to find the message. Listen together next time and decide what to change in the experiment.
 
-Ask everyone present for permission before recording. A paired box syncs local messages to Studio when it reconnects to your home network. You can always skip recording and talk together instead. The [privacy guide](PRIVACY.md) explains what data syncing, transcription and external services use.
+Ask everyone present for permission before recording. New builds back up past and future messages only after a parent opts in. Older builds may upload automatically. You can always skip recording and talk together instead. The [privacy guide](PRIVACY.md) explains what data syncing, transcription and external services use.
 
 ## Read your child’s progress in Studio
 

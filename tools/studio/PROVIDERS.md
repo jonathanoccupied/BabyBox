@@ -4,6 +4,24 @@
 
 The lab, media library and built-in voice prompts work without AI keys. For conversational use, configure speech recognition, chat and speech synthesis independently. Local speech synthesis alone does not enable recognition or chat.
 
+## Test local services without a device
+
+Open **使用指南 → 检查本地服务** in Docker Studio. The initial list shows configuration only. Run the checks to measure each service. The browser uses no microphone, family media or conversation history. No device command runs. External providers are skipped. [Listen to local presets](../VOICES.md) separately.
+
+| Check | Live test | If it fails |
+| --- | --- | --- |
+| Recognition | Decode the synthetic Mandarin sample “打开相册” with Vosk and compare the full phrase | Rebuild the offline image. Check model files, read access and libatomic1 on ARM64 |
+| Chat | Test an image menu tool request and a separate short answer on a local Ollama or compatible endpoint. No tools execute | Warm the model and verify Chat Completions, tool support and the combined 12-second deadline |
+| Synthesis | Generate non-silent speech using the selected local engine, speaker and preset | Check FFmpeg, eSpeak NG or the Piper model and dependencies. Then listen to the preview |
+
+Verify that the local service is trusted and does not forward requests externally. Studio sends fixed test messages and tool definitions using the endpoint's configured authentication. Timings exclude hardware wake-up and playback. Stopping cancels future steps and stops waiting in the browser. It cannot recall a sent request. The Python `--local` demo has no speech services.
+
+## Cloud speech and costs
+
+1. Recognition defaults to off. A `speech` file alone does not authorize microphone use. Check the provider's terms, retention and billing before enabling Doubao. Place the key in the private `speech` file. Keep `--lan` and your Studio address and explicitly select `--asr doubao` for recognition or `--voice doubao` for synthesis. Synthesis also needs an authorized `speaker`. Direct container deployments use `BABYBOX_ASR=doubao` and `BABYBOX_VOICE=doubao` respectively.
+2. By default only complete device commands marked `X-Toy-Final: 1` reach Doubao. The paired box can still send cumulative previews to Studio on the home network. Upgrade older firmware that lacks the final marker. For legacy compatibility or cloud captions, explicitly set `BABYBOX_CLOUD_PREVIEWS=1` and recreate the container. A phrase may be sent repeatedly, increasing disclosure and potential charges.
+3. Recording transcription is separate. With cloud recognition and `STUDIO_VOICE_TRANSCRIPTS=1`, pending messages can be uploaded in segments. Set it to `0` to disable. Use `--asr off` and `--voice espeak` to turn off cloud recognition and synthesis. Recreate Studio and check **使用指南 → 家庭隐私**. Backup, chat, recognition and synthesis are separate controls. Already sent requests cannot be withdrawn. There is no automatic spending cap.
+
 ## Choose a chat provider
 
 Set `BABYBOX_AI_PROVIDER` in the Studio container. Override the model with `BABYBOX_AI_MODEL` when needed. Keep one credential per file under the private mount at `/run/xiaote/`. Use a single line without quotes or a Bearer prefix. Keep credentials out of repositories, firmware, examples and bug reports.
@@ -17,7 +35,7 @@ Set `BABYBOX_AI_PROVIDER` in the Studio container. Override the model with `BABY
 | `qwen` | `qwen-plus` | `qwen` | [Alibaba Cloud Beijing](https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope) |
 | `compatible` | Required | `compatible`, optional locally | An OpenAI Chat Completions endpoint with tool support |
 
-A fresh installation without keys leaves cloud chat and recognition off. When provider variables are unset or empty, existing `deepseek` and `speech` files retain DeepSeek chat and Doubao recognition respectively. Explicitly set both variables to `off` to disable them. `BABYBOX_AI_MODEL` takes precedence over the legacy `DEEPSEEK_MODEL`. Recreate the container after changing its environment.
+A fresh installation without keys leaves cloud chat and recognition off. In a legacy direct deployment an unset or empty chat provider still retains DeepSeek if a `deepseek` file exists. The launcher and supplied Compose file explicitly default chat to off. Explicitly set both variables to `off` to disable them. `BABYBOX_AI_MODEL` takes precedence over the legacy `DEEPSEEK_MODEL`. Recreate the container after changing its environment.
 
 ## Run a local conversation
 

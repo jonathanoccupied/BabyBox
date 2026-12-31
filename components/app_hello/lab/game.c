@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "physics.h"
+#include "family.h"
 #include "levels.h"
 #include "world.h"
 #include <stdlib.h>
@@ -23,7 +24,7 @@ void lab_open(lab_t *s,unsigned now) { lab_open_seed(s,now,0); }
 
 bool lab_back(lab_t *s,unsigned now)
 {
-    if (s->page==LAB_MENU) return false;
+    if (s->page==LAB_MENU || s->family.enabled) return false;
     if (s->picker || s->hint) {
         s->picker=s->hint=false;
         s->last_ms=now;
@@ -47,7 +48,10 @@ static void advance(lab_t *s)
         ++s->world.ticks;
         experiments[s->page].step(s);
         s->world.pulse=false;
-        celebrate(s);
+        if (!s->family.enabled) celebrate(s);
+        else if (s->solved) s->active=false;
+    } else if (s->family.enabled) {
+        family_step(s);
     } else {
         lab_cue_t cue=lab_step(s);
         if (cue!=LAB_CUE_COUNT && !s->drag) speak(s,cue);
@@ -59,6 +63,12 @@ bool lab_tick(lab_t *s,unsigned now)
     // Bound work after a slow frame. Unsigned subtraction survives clock wrap.
     unsigned gap=now-s->last_ms;
     s->last_ms=now;
+    if (s->family.enabled && !s->active && !s->held && !s->family.prompt) {
+        s->family.idle+=gap;
+        if (s->family.idle<3500) return false;
+        s->family.prompt=true;
+        return true;
+    }
     if (!s->active || s->picker || s->hint) return false;
     unsigned frame=s->world.ticks/4;
     s->remainder+=gap>MAX_GAP_MS ? MAX_GAP_MS : gap;
@@ -134,8 +144,12 @@ static bool click(lab_t *s,int x,int y,unsigned now)
         return true;
     }
     if (near(ox,oy,422,56) && near(x,y,422,56)) {
-        if (advanced(s)) s->hint=true;
-        else speak(s,s->cue);
+        if (advanced(s)) {
+            s->hint=true;
+            // The first four themes skip the introductory group. Engineers start at 1.
+            unsigned group=(s->page-1)*9+(s->level-(s->page==LAB_ENGINEER ? 1 : 4))/3;
+            s->sound_error=!lab_say_hint(group);
+        } else speak(s,s->cue);
         return true;
     }
     if (s->page==LAB_MENU) {
@@ -246,6 +260,7 @@ static bool move(lab_t *s,int x,int y)
 
 bool lab_pointer(lab_t *s,int x,int y,bool pressed,unsigned now)
 {
+    if (s->family.enabled) return family_pointer(s,x,y,pressed,now);
     if (!s->held) {
         if (!pressed || (unsigned)x>=480 || (unsigned)y>=480) return false;
         s->held=true;

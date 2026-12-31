@@ -11,8 +11,8 @@
 // One in-process simulator. Fixtures are optional, test-only and never sent
 // to the paired family server. A local harness can feed back its next deck.
 static struct {
-    uint8_t *course,*pictures,*lab;
-    size_t count,bytes,lab_size;
+    uint8_t *course,*pictures,*lab,*hints,*explore;
+    size_t count,bytes,lab_size,hint_size,explore_size;
     AudioQueueRef output;
 } preview;
 
@@ -27,11 +27,25 @@ static uint8_t *load_file(const char *name,size_t *n)
     return data;
 }
 
+const uint8_t *port_lab_hints(size_t *size)
+{
+    if (!preview.hints) preview.hints=load_file(LAB_HINT_PATH,&preview.hint_size);
+    *size=preview.hint_size;
+    return preview.hints;
+}
+
 const uint8_t *port_lab_audio(size_t *size)
 {
     if (!preview.lab) preview.lab=load_file(LAB_AUDIO_PATH,&preview.lab_size);
     *size=preview.lab_size;
     return preview.lab;
+}
+
+const uint8_t *port_explore(size_t *size)
+{
+    if (!preview.explore) preview.explore=load_file(EXPLORE_PATH,&preview.explore_size);
+    *size=preview.explore_size;
+    return preview.explore;
 }
 
 const uint8_t *port_course(size_t *size)
@@ -93,6 +107,8 @@ void reading_pc_close(void)
     free(preview.course);
     free(preview.pictures);
     free(preview.lab);
+    free(preview.hints);
+    free(preview.explore);
     memset(&preview,0,sizeof preview);
 }
 

@@ -7,7 +7,7 @@
 typedef int nvs_handle_t;
 typedef int esp_err_t;
 enum { ESP_OK, ESP_ERR_NVS_NOT_FOUND, NVS_READWRITE };
-static uint32_t stored[5];
+static uint32_t stored[5],card;
 static int error,commits;
 static int nvs_open(const char *key,int mode,int *h)
 {
@@ -16,16 +16,18 @@ static int nvs_open(const char *key,int mode,int *h)
 }
 static int nvs_get_u32(int h,const char *key,uint32_t *n)
 {
-    assert(h==4 && key[1]>='1' && key[1]<='5');
+    assert(h==4);
     if (error==2) return 2;
-    *n=stored[key[1]-'1'];
+    if (!strcmp(key,"family")) *n=card;
+    else { assert(key[1]>='1' && key[1]<='5'); *n=stored[key[1]-'1']; }
     return *n ? 0 : ESP_ERR_NVS_NOT_FOUND;
 }
 static int nvs_set_u32(int h,const char *key,uint32_t n)
 {
     assert(h==4);
     if (error==3) return 3;
-    stored[key[1]-'1']=n;
+    if (!strcmp(key,"family")) card=n;
+    else stored[key[1]-'1']=n;
     return 0;
 }
 static int nvs_commit(int h) { assert(h==4); commits++; return error==4; }
@@ -51,5 +53,13 @@ int main(void)
     stored[4]=UINT32_MAX;
     assert(lab_progress(masks,0) && masks[1]==3 && masks[5]==32767);
     for (error=1;error<=4;error++) assert(!lab_progress(masks,1));
+    uint32_t saved=0;
+    error=0;
+    assert(lab_card(&saved,false) && !saved);
+    saved=0x01000199;
+    assert(lab_card(&saved,true) && card==saved && stored[0]==3);
+    saved=0;
+    assert(lab_card(&saved,false) && saved==card);
+    for (error=1;error<=4;error++) assert(!lab_card(&saved,error>=3));
     puts("Lab NVS progress, merge, bounds, restore and faults PASS");
 }

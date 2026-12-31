@@ -21,7 +21,7 @@ Copyright 2026 BabyBox contributors。项目自有代码、文档、原创插画
 
 ## 普通话语音和可下载模型
 
-随仓库提供的是生成后的声音。提示、示例、实验室、识字首包与 1,685 条字词语音的文件指纹见[资源清单](tools/offline_voice.json)。[离线生成器](tools/offline_voice.py)使用 [Piper 超文普通话 medium](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/chaowen/medium) 的 ONNX 模型。感谢 [Open Home Foundation 的语音数据集](https://github.com/OHF-Voice/voice-datasets)及贡献者。
+随仓库提供的是生成后的声音。本地 Piper 生成的[识别测试句](tools/studio/album-sample.wav)由 [voice_lab.py](tools/studio/voice_lab.py) 校验。提示、示例、实验室的 13 条基础与 41 条进阶语音、两包识字与 1,685 条字词语音的文件指纹见[资源清单](tools/offline_voice.json)。[离线生成器](tools/offline_voice.py)使用 [Piper 超文普通话 medium](https://huggingface.co/rhasspy/piper-voices/tree/main/zh/zh_CN/chaowen/medium) 的 ONNX 模型。感谢 [Open Home Foundation 的语音数据集](https://github.com/OHF-Voice/voice-datasets)及贡献者。
 
 - [Piper Voices 仓库](https://huggingface.co/rhasspy/piper-voices)标注 MIT。[超文模型卡](https://huggingface.co/rhasspy/piper-voices/blob/main/zh/zh_CN/chaowen/medium/MODEL_CARD)说明普通话训练数据集采用 CC0，模型从 Hi-Fi TTS 92 基础模型微调。数据集的 CC0 标记只说明该数据集的许可。模型权重、训练录音和第三方的声音权益各自独立。
 - 可选的 [Vosk API](https://github.com/alphacep/vosk-api) 与 [vosk-model-small-cn-0.22](https://alphacephei.com/vosk/models) 均标注 Apache-2.0。模型列表中的其他项目可能采用不同许可。

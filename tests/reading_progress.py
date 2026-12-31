@@ -30,7 +30,8 @@ def import_round(path, answers):
         assert db.record(owner, event)
         assert db.record(owner, event)
     report = Learning(path).summary(owner)
-    assert report['counts'] == dict(characters=3, familiar=0, words=0,
+    assert report['counts'] == dict(totalCharacters=3000, characters=3, familiar=0,
+                                    learning=3, unstarted=2997, words=0,
                                     independent=2, helped=1, due=0)
     intervals = {item['term']: item['due']-item['last'] for item in report['items']}
     assert intervals == {'鱼':1800, '山':86400, '小':86400}

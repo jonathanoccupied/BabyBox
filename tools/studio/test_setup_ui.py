@@ -98,12 +98,158 @@ class SetupUI(unittest.TestCase):
         expect(page.locator('#add-asset-button')).to_be_enabled()
         self.assertEqual(self.errors, [])
 
+    def test_voice_lab_preview_check_save_and_lock(self):
+        page = self.page
+        self.setup["sound"] = dict(preset="gentle",source="default",localChat=False)
+        requests = []
+        def lab(route):
+            req = route.request
+            requests.append((req.method,req.url))
+            self.assertEqual(req.headers.get("x-babybox-studio"),"1")
+            if req.method=="PUT":
+                self.assertEqual(req.post_data_json,dict(previous="gentle",preset="bright"))
+                self.setup["sound"] = dict(preset="bright",source="saved",localChat=False)
+                return route.fulfill(json=self.setup["sound"])
+            if "/preview/" in req.url:
+                return route.fulfill(status=503)
+            self.assertTrue(req.url.endswith("/voice"))
+            return route.fulfill(json=dict(state="ok",message="测试音频已生成",ms=19))
+        page.route("**/api/voice/**",lab)
+        page.goto("http://127.0.0.1:8027/")
+        page.locator("#setup-open").click()
+        expect(page.locator("#voice-selected")).to_contain_text("柔和")
+        page.locator("#voice-check").click()
+        expect(page.locator("#check-voice")).to_contain_text("19")
+        page.locator("#voice-preset").select_option("bright")
+        page.locator("#voice-preview").click()
+        expect(page.locator("#voice-feedback")).to_contain_text("未能试听")
+        page.locator("#voice-save").click()
+        expect(page.locator("#voice-selected")).to_contain_text("明快")
+        self.setup["sound"]["source"]="locked"
+        self.setup["voice"]="piper"
+        page.locator("#setup-retry").click()
+        expect(page.locator("#voice-selected")).to_contain_text("锁定")
+        expect(page.locator("#voice-save")).to_be_disabled()
+        expect(page.locator("#voice-selected")).to_contain_text("超文")
+        self.check_view('voice', [320,390,1360])
+        self.assertEqual(len(requests),3)
+        self.assertEqual(self.errors,[])
+
+    def test_piper_speaker_and_speed_change_independently(self):
+        page=self.page
+        self.setup["voice"]="piper"
+        sound=dict(preset="gentle",source="default",localChat=False,speaker="chaowen",
+                   speakers=[dict(id="chaowen",name="超文"),dict(id="lab-2",name="样本乙")])
+        self.setup["sound"]=sound
+        def lab(route):
+            req=route.request
+            if req.method=="POST":
+                self.assertTrue(req.url.endswith("/preview/gentle/ducks/lab-2"))
+                return route.fulfill(status=503)
+            self.assertEqual(req.method,"PUT")
+            self.assertEqual(req.post_data_json,dict(previous="gentle",preset="calm",
+                           previousSpeaker="chaowen",speaker="lab-2"))
+            self.setup["sound"]=dict(sound,speaker="lab-2",preset="calm",source="saved")
+            return route.fulfill(json=self.setup["sound"])
+        page.route("**/api/voice/**",lab)
+        page.goto("http://127.0.0.1:8027/")
+        page.locator("#setup-open").click()
+        page.locator("#voice-speaker").select_option("lab-2")
+        page.locator("#voice-preview").click()
+        expect(page.locator("#voice-feedback")).to_contain_text("未能试听")
+        page.locator("#voice-preset").select_option("calm")
+        page.locator("#voice-save").click()
+        expect(page.locator("#voice-selected")).to_contain_text("样本乙")
+        expect(page.locator("#voice-selected")).to_contain_text("沉稳")
+        self.setup.update(voice="doubao",asr="doubao",sound=dict(source="external",preset=None,localChat=False,
+                         cloudPreviews=False,cloudMessages=False))
+        page.locator("#setup-retry").click()
+        expect(page.locator("#voice-picker")).to_be_hidden()
+        expect(page.locator("#privacy-mode")).to_contain_text("整句")
+        expect(page.locator("#privacy-mode")).to_contain_text("费用")
+        expect(page.locator("#voice-check")).to_be_disabled()
+        self.assertEqual(self.errors,[])
+
+    def test_recording_consent_is_explicit(self):
+        self.setup = dict(ai="off", voice="piper", asr="vosk", paired=True, demo=False)
+        state = dict(paired=True,enabled=False,revision="initial")
+        def choice(route):
+            req = route.request
+            if req.method == "PUT":
+                self.assertEqual(req.headers.get("x-babybox-studio"),"1")
+                self.assertEqual(req.post_data_json["revision"],state["revision"])
+                state.update(enabled=req.post_data_json["enabled"],revision="new")
+            return route.fulfill(json=state)
+        page = self.page
+        page.route("**/api/recording-backup",choice)
+        page.goto("http://127.0.0.1:8027/")
+        page.locator("#setup-open").click()
+        change = page.locator("#backup-change")
+        expect(change).to_have_text("开启留言备份")
+        page.once("dialog",lambda d:d.dismiss())
+        change.click()
+        self.assertFalse(state["enabled"])
+        page.once("dialog",lambda d:d.accept())
+        change.click()
+        expect(change).to_have_text("停止留言备份")
+        change.click()
+        expect(change).to_have_text("开启留言备份")
+        self.assertFalse(state["enabled"])
+        self.assertEqual(self.errors, [])
+
+    def test_recording_backup_can_be_stopped_with_corrupt_voice_settings(self):
+        page = self.page
+        # A malformed .voice-preset-piper raises ValueError in speech.settings().
+        # The server then returns HTTP 400 instead of a usable setup payload.
+        page.route("**/api/setup", lambda route: route.fulfill(status=400))
+        changes = []
+
+        def backup(route):
+            req = route.request
+            if req.method == "PUT":
+                self.assertEqual(req.headers.get("x-babybox-studio"), "1")
+                changes.append(req.post_data_json)
+            return route.fulfill(json=dict(paired=True, enabled=not changes,
+                                           revision="stopped" if changes else "running"))
+
+        page.route("**/api/recording-backup", backup)
+        page.goto("http://127.0.0.1:8027/")
+        page.locator("#setup-open").click()
+        expect(page.locator("#setup-error")).to_contain_text("暂时无法读取")
+        expect(page.locator("#voice-lab")).to_be_hidden()
+        change = page.locator("#backup-change")
+        expect(change).to_be_visible()
+        expect(change).to_have_text("停止留言备份")
+        change.click()
+        expect(page.locator("#backup-status")).to_contain_text("未开启")
+        self.assertEqual(changes, [dict(revision="running", enabled=False)])
+        page.locator("#setup-retry").click()
+        expect(change).to_have_text("开启留言备份")
+        expect(page.locator("#setup-error")).to_be_visible()
+        self.assertEqual(self.errors, [])
+
+    def test_backup_uses_its_own_pairing_status_after_refresh(self):
+        page = self.page
+        self.setup = dict(ai="off", voice="piper", asr="vosk", paired=True, demo=False)
+        choice = dict(paired=True, enabled=True, revision="running")
+        page.route("**/api/recording-backup", lambda route: route.fulfill(json=choice))
+        page.goto("http://127.0.0.1:8027/")
+        page.locator("#setup-open").click()
+        expect(page.locator("#backup-change")).to_have_text("停止留言备份")
+        choice = dict(paired=False, enabled=False, revision=None)
+        with page.expect_response("**/api/recording-backup"):
+            page.locator("#setup-retry").click()
+        expect(page.locator("#recording-backup")).to_be_hidden()
+        expect(page.locator("#backup-change")).to_be_disabled()
+        self.assertEqual(self.errors, [])
+
     def test_local_status(self):
         self.setup = dict(ai='off', asr='off', voice='off', paired=False, demo=True)
         self.page.goto("http://127.0.0.1:8027/")
         self.page.locator("#setup-open").click()
         expect(self.page.locator("#voice-state")).to_have_text("未开启")
         expect(self.page.locator("#pair-guide")).to_contain_text("不支持设备配对")
+        expect(self.page.locator("#recording-backup")).to_be_hidden()
         expect(self.page.locator("#privacy-mode")).not_to_contain_text("语音合成在本地运行")
 
     def test_course_preview_without_family_history(self):

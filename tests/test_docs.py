@@ -18,7 +18,7 @@ LANGUAGES = {
     "Português (Brasil)": "README.pt-BR.md",
 }
 GUIDES = (
-    "docs/DEVICE", "docs/CLOUDFLARE", "docs/INSTALL", "docs/FEATURES", "docs/BUILD", "docs/LEARN", "docs/PRIVACY",
+    "docs/QUALITY", "docs/DEVICE", "docs/CLOUDFLARE", "docs/INSTALL", "docs/FEATURES", "docs/BUILD", "docs/LEARN", "docs/PRIVACY",
     "tools/VOICES", "tools/studio/LESSONS", "tools/lab/README",
     "tools/reading/README", "tools/studio/backup/README",
     "components/app_speech/README", "THIRD_PARTY",

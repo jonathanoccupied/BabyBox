@@ -4,6 +4,8 @@
   "model_sha256": "83a5268616ad0aa2d3e2b67158824b5e23b24e0973473ce28859c059457b824e",
   "prior_piper_sha256": "1ebc800bd9f48026689a38aef7ab6ba68d94e349fae7e330dca0d3c28e5c6957",
   "sha256": {
+    "media/explore.bin": "cdd00c1d4d3bb448355592bbc1526a4afaa6affdc69583072f5e952e11b5e8d6",
+    "media/hints.bin": "d7d2bc54fa15d0bd99390a0b4e769fd60c29679877c19b56082c0dca4f81456e",
     "media/lab.bin": "8bfddea86fb068dda1946e36f314ec2790422281f84b55f7880e368ca55d3f78",
     "media/music/train.mp3": "949f5678185c71324b4e5dc0e52a318c0f75462c96390e7af715d72fb39bbcb8",
     "media/prompts/bear.mp3": "a6ed672167e26dae830b6244d3dc14997128d90126464d2471ff4b50c7ccfbfb",

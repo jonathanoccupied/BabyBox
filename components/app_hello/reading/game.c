@@ -48,6 +48,21 @@ static void learn(lesson_t *g,unsigned now)
     else speak(g,lesson_card(g)->sound);
 }
 
+static bool local_deck(lesson_t *g,unsigned next)
+{
+    // Switch packs only at a round boundary. Invalid optional data can never
+    // strand a child outside the original nine-card course.
+    bool more=!g->revision && (g->exploring != (next>=g->count));
+    if (more) {
+        size_t size=0;
+        const uint8_t *deck=port_explore(&size);
+        more=lesson_pack(g,deck,size) && g->count==12;
+    }
+    if (!more && !lesson_pack(g,g->starter,g->starter_size)) return false;
+    g->exploring=more;
+    return true;
+}
+
 bool lesson_start(lesson_t *g,unsigned now)
 {
     // Leaving a missed question must not convert an assisted answer to a
@@ -66,12 +81,14 @@ bool lesson_start(lesson_t *g,unsigned now)
     if (!g->remote) g->remote=malloc(DECK_BYTES);
     unsigned version=0;
     size_t n=g->remote ? learning_deck(g->remote,DECK_BYTES,&version) : 0;
-    if (!n || !lesson_pack(g,g->remote,n)) {
+    unsigned next=g->rounds ? g->offset+g->index+(g->phase>=REWARD) : 0;
+    bool before=g->exploring;
+    if (n && lesson_pack(g,g->remote,n)) g->exploring=false;
+    else {
         version=0;
-        if (!lesson_pack(g,g->starter,g->starter_size)) return false;
+        if (!local_deck(g,next)) return false;
     }
-    if (version!=g->revision) g->offset=0;
-    else if (g->rounds) g->offset=(g->offset+g->index+(g->phase>=REWARD))%g->count;
+    g->offset=(version!=g->revision || before!=g->exploring) ? 0 : next%g->count;
     g->revision=version;
     g->rounds++;
     g->index=0;

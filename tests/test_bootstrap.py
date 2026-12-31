@@ -127,6 +127,30 @@ class Bootstrap(unittest.TestCase):
                 self.assertEqual(env["BABYBOX_VOICE_PRESET"],"calm")
                 self.assertIn("--asr",run.call_args.args[0])
 
+    def test_voice_cli_overrides_explicit_environment_but_defaults_do_not_lock(self):
+        with patch.object(b,"prepare"), patch.object(b,"compose") as compose, \
+                patch.dict(os.environ, {}, clear=True):
+            self.run_cli()
+            self.assertEqual(compose.call_args.args[1]["BABYBOX_VOICE_PRESET"], "")
+            os.environ.update(BABYBOX_VOICE_PRESET="bright", BABYBOX_ASR="vosk", BABYBOX_VOICE="espeak")
+            self.run_cli()
+            env = compose.call_args.args[1]
+            self.assertEqual((env["BABYBOX_VOICE_PRESET"], env["BABYBOX_ASR"], env["STUDIO_TARGET"]),
+                             ("bright","vosk","offline"))
+            self.run_cli("--offline-voice", "--preset","calm")
+            env = compose.call_args.args[1]
+            self.assertEqual((env["BABYBOX_VOICE_PRESET"],env["BABYBOX_VOICE"]), ("calm","piper"))
+            os.environ.update(BABYBOX_ASR="doubao", BABYBOX_VOICE="doubao")
+            with self.assertRaises(ValueError):
+                self.run_cli()
+            self.run_cli("--asr","off","--voice","espeak")
+            self.assertEqual(compose.call_args.args[1]["BABYBOX_ASR"], "off")
+            with self.assertRaises(ValueError):
+                self.run_cli("--offline-voice","--voice","espeak")
+            os.environ["BABYBOX_VOICE_PRESET"]="broken"
+            with self.assertRaises(ValueError):
+                self.run_cli("--offline-voice")
+
     def test_guard_state(self):
         with self.assertRaises(ValueError):
             b.launch(b.parse(["--state",str(b.ROOT),"--prepare-only"]))

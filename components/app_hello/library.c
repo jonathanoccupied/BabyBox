@@ -9,6 +9,14 @@ static uint32_t u32(const uint8_t *p)
     return (uint32_t)p[0] | (uint32_t)p[1]<<8 | (uint32_t)p[2]<<16 | (uint32_t)p[3]<<24;
 }
 
+bool library_read_atlas(const library_t *lib,uint8_t *out,size_t size)
+{
+    clip_t clip=library_get(lib,9,0,"pictures");
+    uLongf actual=size;
+    return out && size && clip.data && uncompress(out,&actual,clip.data,clip.length)==Z_OK &&
+           size==actual;
+}
+
 size_t library_course_size(clip_t clip)
 {
     if (!clip.data || clip.length<16 || clip.length>DECK_BYTES) return 0;
@@ -41,9 +49,12 @@ bool library_open(library_t *out, const void *data, size_t size)
         const uint8_t *item=p+HEAD+i*ENTRY;
         unsigned kind=u32(item);
         size_t start=u32(item+4), len=u32(item+8);
-        if (kind<1 || kind>7 || start%4 || start<limit || start>size ||
+        if (kind<1 || kind>10 || start%4 || start<limit || start>size ||
             !len || len>size-start || (kind!=1 && kind<6 && len%2) ||
             !memchr(item+NAME,0,ENTRY-NAME)) return false;
+        if (kind==10 && strcmp((const char *)item+NAME,"explore")) return false;
+        if (kind==9 && strcmp((const char *)item+NAME,"pictures")) return false;
+        if (kind==8 && strcmp((const char *)item+NAME,"hints")) return false;
         if (kind==7 && (strcmp((const char *)item+NAME,"lab") || len<4 ||
                        (memcmp(p+start,"LA01",4) && memcmp(p+start,"LA02",4)))) return false;
         if (kind==6 && (strcmp((const char *)item+NAME,"reading") ||

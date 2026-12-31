@@ -541,6 +541,16 @@
       "h": 68,
       "image": "art/lab.png",
       "codec": "lossless"
+    },
+    {
+      "type": "image",
+      "parent": 0,
+      "x": 178,
+      "y": 18,
+      "w": 124,
+      "h": 124,
+      "image": "art/family.png",
+      "codec": "lossless"
     }
   ]
 }

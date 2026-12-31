@@ -3,33 +3,7 @@
 #include "app_media.h"
 #include "freertos/FreeRTOS.h"
 #include <stdlib.h>
-#include "esp_heap_caps.h"
-#include "esp_log.h"
-#include "zlib.h"
 #include <string.h>
-
-extern const uint8_t lesson_pictures[];
-extern const uint32_t lesson_pictures_length;
-
-const uint8_t *port_pictures(size_t *length)
-{
-    // UI thread only. The atlas lives as long as the firmware's lesson bank.
-    static uint8_t *atlas;
-    static bool failed;
-    if (!atlas && !failed) {
-        uLongf size=LESSON_ATLAS_BYTES;
-        atlas=heap_caps_malloc(size,MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-        if (!atlas || uncompress(atlas,&size,lesson_pictures,lesson_pictures_length)!=Z_OK ||
-            size!=LESSON_ATLAS_BYTES) {
-            free(atlas);
-            atlas=NULL;
-            failed=true;
-            ESP_LOGW("reading","Pictures unavailable");
-        }
-    }
-    *length=atlas ? LESSON_ATLAS_BYTES : 0;
-    return atlas;
-}
 
 // A post can be superseded before the media worker opens it. The UI owns
 // 'pending' until open atomically moves it to the worker's private reader.

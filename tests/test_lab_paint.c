@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 #include "lab/levels.h"
+#include "lab/world.h"
 #include "reading/drawing.h"
 #include <assert.h>
 #include <stdio.h>
@@ -165,8 +166,49 @@ static void expedition(void)
     assert(count(108,15,120,80,RGB(0xffdb8b))>2000);
 }
 
+static void family(void)
+{
+    lab_t g={.family={.enabled=true},.page=LAB_BALL,.level=1,.x=91,.y=155};
+    lab_draw(&g,frame);
+    assert(count(51,115,80,80,RGB(0xff675f))>2900);
+    assert(count(186,119,110,100,RGB(0xffb865))>3500);
+    assert(count(25,122,10,10,RGB(0xcbf2ff))==100);
+    g.family=(family_t){.enabled=true,.alternate=true,.last_start=91,.last_peak=374};
+    g.held=true; g.drag=1; g.x=158; g.y=282;
+    lab_draw(&g,frame);
+    assert(count(25,122,10,10,RGB(0x6463a4))==100);
+    assert(count(76,140,30,30,RGB(0xffb2a2))>180);
+    assert(count(360,250,30,30,RGB(0x20a49c))>100);
+    assert(count(113,237,90,90,WHITE)>900);
+    g.family=(family_t){.enabled=true,.handed=true,.card=91,.prompt=true};
+    g.held=false; g.drag=0; g.solved=true; g.rang=true;
+    lab_draw(&g,frame);
+    assert(count(216,399,112,64,WHITE)>5200);
+    assert(count(144,399,64,64,WHITE)>2200);
+    assert(count(395,30,55,55,RGB(0x0c9689))>1000);
+    assert(!count(360,250,30,30,RGB(0x20a49c)));
+    for (int page=LAB_WATER;page<=LAB_ENGINEER;page++) {
+        for (int i=0;i<2;i++) {
+            g=(lab_t){.page=page,.level=page==LAB_ENGINEER ? 7 : page==LAB_WATER ? 4 : 1,
+                      .family={.enabled=true,.alternate=i},.arm={128,128},.blocks={1,1},
+                      .target_height=200,.rabbit_x=210,.shadow_height=180};
+            if (page==LAB_WATER) water_init(&g);
+            if (page==LAB_ENGINEER) engineer_init(&g);
+            lab_draw(&g,frame);
+            assert(count(160,399,160,64,WHITE)>7800);
+            g.solved=true;
+            lab_draw(&g,frame);
+            assert(count(120,20,55,60,GREEN)>400);
+        }
+    }
+    lab_story(frame);
+    assert(count(30,29,56,54,WHITE)>1800);
+    assert(count(150,397,180,64,WHITE)>10000);
+}
+
 int main(void)
 {
+    family();
     expedition();
     draw((lab_t){.page=LAB_MENU},"menu");
     assert(count(21,114,210,166,RGB(0xabe3ff))>13000);

@@ -18,6 +18,13 @@ Explore BabyBox together the first time. Talk about a character on a page, an ob
 
 A conversational model may give a child an inaccurate or inappropriate answer. Stay with your child and turn off chat at any time. The standard lessons and experiments work without a language model. If the selected local speech service fails, BabyBox does not switch to a paid voice service automatically. Package downloads, updates, operating system connections and the Mosaico platform have their own network behavior.
 
+## Recording backups in this development build
+
+- **Off by default.** Update Studio and the paired firmware together. New firmware requests permission before reading messages for transfer. Older devices may still send audio, which new Studio rejects without permission. Older device and server pairs can upload automatically.
+- **A separate decision.** Ask everyone recorded first. In 使用指南 → 盒子里的留言, opting in covers all previous and future messages on this device. Backups start with playback disabled. Transcription, assistant audio, practice sync and manual uploads are independent. External transcription may incur charges.
+- **Stop in the same place.** Confirm 未开启. In-flight audio may still arrive. Existing copies, transcripts and external processing are unaffected. New pairings start disabled. A new parent granting permission can receive remaining messages from a former household.
+- **Before a transfer**, disconnect sync and verify that personal data, pairing and network settings have been cleared using the manufacturer’s process. Local audio is unencrypted. Flashing an app alone is insufficient. Lite icons separate marks and challenges. Anyone sharing a browser can switch profiles. Guest marks disappear on reload or switching profiles. Protect exported files separately.
+
 ## Clearing data and sharing feedback
 
 - **Pausing playback** leaves the original, device cache and backups intact. The library currently lets you pause an item, but it has no individual delete control.

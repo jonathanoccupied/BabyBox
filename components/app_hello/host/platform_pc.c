@@ -174,6 +174,7 @@ static unsigned base(unsigned kind)
 
 unsigned port_items(unsigned kind,unsigned *ids,unsigned capacity)
 {
+    if (kind==VIDEO && getenv("BABYBOX_SIM_EMPTY")) return 0;
     unsigned n=capacity<MOVIE_COUNT ? capacity : MOVIE_COUNT;
     for (unsigned i=0;i<n;i++) ids[i]=base(kind)+i+1;
     return n;
@@ -258,6 +259,7 @@ void port_preload(unsigned clip) { (void)clip; }
 
 unsigned port_item(unsigned kind,unsigned current,int delta)
 {
+    if (kind==VIDEO && getenv("BABYBOX_SIM_EMPTY")) return 0;
     unsigned first=base(kind)+1;
     if (!delta || current<first || current>=first+MOVIE_COUNT) return first;
     return first+(current-first+MOVIE_COUNT+delta)%MOVIE_COUNT;

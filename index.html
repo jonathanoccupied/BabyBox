@@ -13,15 +13,218 @@
 <main>
   <header>
     <div class="brand"><img src="./components/app_hello/ui/art/cub.png" alt=""><b>Baby<span>Box</span></b> Studio Lite</div>
+    <select id="profile" aria-label="当前档案" autocomplete="off">
+      <option value="family">🏠 家庭</option><option value="sprout">🌱 新芽</option>
+      <option value="star">⭐ 星星</option><option value="guest">👋 访客</option>
+    </select>
     <nav aria-label="工作台">
-      <button id="read" aria-pressed="true">识字计划</button>
+      <button id="play" aria-pressed="true">玩一关</button>
+      <button id="story" aria-pressed="false">接故事</button>
+      <button id="read" aria-pressed="false">识字计划</button>
       <button id="library" aria-pressed="false">素材库</button>
     </nav>
   </header>
+  <p id="scope"></p>
   <div role="alert" id="warning" hidden></div>
-  <section id="study">
+  <section id="game" aria-labelledby="play-title">
+    <div class="game-title">
+      <div><h1 id="play-title">别吵醒小熊</h1><p>拖动红球，松手看它滚多远。</p></div>
+      <button id="sound" aria-pressed="false" aria-label="铃声">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9h4l6-5v16l-6-5H3Z"/><path class="silent" d="M17 10l5 5m0-5-5 5"/><path class="audible" d="M17 9q3 3 0 6m3-9q6 6 0 12"/>
+        </svg><span>静音</span>
+      </button>
+    </div>
+    <div class="play-layout">
+      <div class="scene">
+        <svg id="world" viewBox="0 45 480 375" role="img" aria-label="山谷左坡上有红球，右边垂着铃铛。可直接拖球，也可用高度滑杆或按钮。">
+          <defs>
+            <linearGradient id="day" x2="0" y2="1"><stop stop-color="#86d9f5"/><stop offset="1" stop-color="#fff9d3"/></linearGradient>
+            <linearGradient id="night" x2="0" y2="1"><stop stop-color="#525991"/><stop offset="1" stop-color="#d4c9e9"/></linearGradient>
+            <linearGradient id="sand" x2=".2" y2="1"><stop stop-color="#ffd982"/><stop offset="1" stop-color="#dfa353"/></linearGradient>
+            <radialGradient id="apple" cx=".33" cy=".25" r=".8"><stop stop-color="#ff7969"/><stop offset=".73" stop-color="#f64d46"/><stop offset="1" stop-color="#d33039"/></radialGradient>
+            <linearGradient id="brass"><stop stop-color="#ee8a19"/><stop offset=".34" stop-color="#ffe06a"/><stop offset="1" stop-color="#ff9826"/></linearGradient>
+            <path id="cloud" d="M0 0h90c16 0 14-21 0-21h-4c-3-18-26-23-36-11-14-26-43-12-40 9C-9-23-14-2 0 0Z"/>
+            <path id="spark" d="M0-8Q0 0 7 0 0 0 0 8 0 0-7 0 0 0 0-8" fill="#fff7b7"/>
+          </defs>
+          <rect y="45" width="480" height="375" fill="url(#day)"/>
+          <g class="sleeping"><rect y="45" width="480" height="375" fill="url(#night)"/>
+            <g transform="translate(68 88)"><path d="M0-25a25 25 0 1 0 21 37Q-15 18 0-25" fill="#fff4b1"/></g>
+            <use href="#spark" x="138" y="140"/><use href="#spark" x="374" y="104"/><use href="#spark" x="340" y="188"/><use href="#spark" x="179" y="78"/>
+          </g>
+          <g class="awake"><circle cx="68" cy="88" r="26" fill="#fff5a4"/><circle cx="68" cy="88" r="34" stroke="#fff4af" stroke-width="3" stroke-dasharray="5 8" fill="none" /></g>
+          <g fill="white" opacity=".72"><use href="#cloud" transform="translate(86 107) scale(.65)"/><use href="#cloud" transform="translate(311 148) scale(.78)"/></g>
+          <g class="hills">
+            <path d="M0 310Q85 150 202 243Q288 105 430 278L480 226V417H0Z" fill="#94d5bd"/>
+            <path d="M0 246Q50 128 212 294Q315 211 480 272V417H0Z" fill="#64bca9"/>
+            <path d="M0 244Q115 184 266 330Q323 262 480 260V424H0Z" fill="#b9dc84"/>
+            <path d="M0 321Q200 276 247 362Q375 305 480 330V421H0Z" fill="#7fc079"/>
+            <path d="M185 207v-18q-18-8-14-25 14-3 19 17 1-28 15-21 8 20-13 29v18" transform="translate(59 82) scale(.84)" fill="#519b78"/>
+            <circle cx="296" cy="239" r="4" fill="#fff2a9"/><circle cx="308" cy="243" r="3" fill="#fffdf2"/>
+          </g>
+          <g id="bear" transform="translate(246 147)">
+            <g fill="#b7693b" stroke="#8e4e36" stroke-width="2"><circle cx="-38" cy="-28" r="17"/><circle cx="38" cy="-28" r="17"/></g>
+            <g fill="#f8b777"><circle cx="-38" cy="-28" r="9"/><circle cx="38" cy="-28" r="9"/></g>
+            <path d="M-48 1Q-46-46 0-46Q46-46 48 1Q54 43 0 43Q-54 43-48 1" fill="#cd8249" stroke="#995134" stroke-width="2"/>
+            <g fill="#663c32" class="awake"><ellipse cx="-20" cy="-3" rx="4" ry="6"/><ellipse cx="20" cy="-3" rx="4" ry="6"/></g>
+            <g class="sleeping" stroke="#67392e" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M-27-4q7 8 14 0M13-4q7 8 14 0"/></g>
+            <g fill="#ed9773"><ellipse cx="-31" cy="7" rx="8" ry="5"/><ellipse cx="31" cy="7" rx="8" ry="5"/></g>
+            <ellipse cy="13" rx="19" ry="15" fill="#ffda9e"/>
+            <path d="M-7 7c0-5 14-5 14 0S-7 15-7 7" fill="#593731"/>
+            <path d="M0 10v5m-7 2q4 3 7-2 3 5 7 2" fill="none" stroke="#593731" stroke-linecap="round" stroke-width="2"/>
+            <use href="#cloud" transform="translate(-65 62) scale(1.45 .78)" fill="#fffef5"/>
+            <g fill="#d88b50" stroke="#995134" stroke-width="2"><ellipse cx="-30" cy="33" rx="13" ry="10"/><ellipse cx="30" cy="33" rx="13" ry="10"/></g>
+            <path class="sleeping" d="M45-51h10L45-40h10m8-32h14L63-56h14" stroke="#fff8d9" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+          </g>
+          <path id="ground" fill="url(#sand)" stroke="#c78348" stroke-width="13"/>
+          <path id="track" fill="none" stroke="#ffedac" stroke-width="8"/>
+          <path d="M8 211l22-4M54 288l19 19m-44 24 6 3m72 26 24 13m257 8 26-12m15-48 24-13m-8 74 12-6" stroke="#f9d788" stroke-linecap="round" stroke-width="7" fill="none"/>
+          <path d="M418 45V153" stroke="#915b3d" stroke-width="5"/>
+          <g id="bell" stroke="#b76924" stroke-width="2.5">
+            <circle cx="418" cy="163" r="11" fill="none" stroke-width="6"/>
+            <circle cx="418" cy="243" r="10" fill="#cc6932"/>
+            <path d="M385 225Q394 220 394 194A24 24 0 0 1 442 194Q442 220 451 225Z" fill="url(#brass)"/>
+            <rect x="381" y="221" width="74" height="14" fill="#ffbd32" rx="7"/>
+            <path d="M404 195q0-10 9-13" stroke="#fff5b4" stroke-width="6" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="ding" visibility="hidden" stroke="#ff8826" stroke-linecap="round" stroke-width="5"><path d="M376 171l-8-12m5 34-17-2m97-20 10-14"/></g>
+          <path id="guide" stroke="#fff8cd" stroke-width="6" fill="none" stroke-dasharray="1 14" stroke-linecap="round"/>
+          <circle id="mark" r="36" fill="none" stroke="#286d78" stroke-width="3" stroke-dasharray="7 6"/>
+          <circle id="peak" r="7" fill="#267878" stroke="white" stroke-width="3" visibility="hidden"/>
+          <g id="ball"><circle r="38" fill="url(#apple)" stroke="#bc3139" stroke-width="2"/>
+            <path d="M-25-13Q-20-24-8-27" fill="none" stroke="#ffc3b3" stroke-linecap="round" stroke-width="6"/>
+            <g id="face"><g fill="#502736"><circle cx="-12" cy="-1" r="3.5"/><circle cx="12" cy="-1" r="3.5"/></g>
+              <path d="M-7 7Q0 17 7 7" fill="none" stroke="#502736" stroke-width="3" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+        <p id="result" role="status">从左坡的哪里出发，才能碰到铃铛？</p>
+      </div>
+      <div class="controls">
+        <h2>这次想怎么玩？</h2>
+        <div class="pair goals">
+          <button id="ring" aria-pressed="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 22q3-2 3-9a7 7 0 0 1 14 0q0 7 3 9Zm8 4q2 3 4 0M16 3v3M3 14q0-5 3-8m23 8q0-5-3-8"/></svg>碰响铃铛</button>
+          <button id="quiet" aria-pressed="false"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15 4A12 12 0 1 0 28 18 10 10 0 0 1 15 4ZM23 4v7m-3-3h6"/></svg>保持安静</button>
+        </div>
+        <label for="height">选一个起点</label>
+        <input id="height" type="range" min="0" max="120" value="103">
+        <div class="pair"><button id="low">低处放手</button><button id="high">高处放手</button></div>
+        <button id="go">松手试试</button>
+        <button id="pass">换人挑战</button>
+        <div class="pair cards"><button id="save-card" disabled>保存题卡</button><button id="replay" disabled>重放题卡</button></div>
+        <p id="puzzle-info" role="status">达成目标后，把这次的玩法存下来。</p>
+      </div>
+    </div>
+    <details class="how"><summary>一起玩 · 把山谷搬到桌上</summary>
+      <p>点小熊切换目标，点「换人挑战」把题交给家人。让对方先选起点，再放手试。虚线圈是起点，小圆点标出这一趟的最远位置。</p>
+      <p>在大人陪伴下，固定一块低矮缓坡，用同一辆大玩具车，从两处松手，不推它。先猜一猜，哪次会停得近一点？</p>
+      <p>小球按设备第一关的水平轨迹回放。静音不影响铃铛摆动。这里保存的题卡不会传给盒子。</p>
+    </details>
+  </section>
+  <section id="storytime" hidden aria-labelledby="story-title">
+    <div class="game-title">
+      <div><h1 id="story-title">纸船送星星</h1><p>亲子接力 · 约 3 分钟。轮流选一张图，接着往下讲。</p></div>
+      <strong id="chapter"></strong>
+    </div>
+    <div class="play-layout tale-layout">
+      <div class="scene">
+        <svg id="river" role="img" viewBox="0 0 560 360">
+          <defs>
+            <linearGradient id="dusk" x2="0" y2="1">
+              <stop stop-color="#282c64"/><stop offset=".52" stop-color="#6664a6"/><stop offset="1" stop-color="#ffa691"/>
+            </linearGradient>
+            <linearGradient id="lake" x2=".15" y2="1"><stop stop-color="#5f95bd"/><stop offset="1" stop-color="#20487a"/></linearGradient>
+            <radialGradient id="warm"><stop stop-color="#fff2a1"/><stop offset=".4" stop-color="#ffd874" stop-opacity=".55"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></radialGradient>
+            <linearGradient id="beam"><stop stop-color="#ffd05c" stop-opacity="0"/><stop offset="1" stop-color="#fff4b2" stop-opacity=".9"/></linearGradient>
+            <path id="pine" fill="#193a58" d="M0 0l15-29H5l17-30H13l18-40 19 40H40l18 30h-9L63 0Z"/>
+            <path id="twinkle" fill="#fff7c5" d="M0-8Q0-1 6 0Q1 0 0 9Q-1 1-6 0Q0-1 0-8"/>
+            <path id="ripples" fill="none" stroke="#95d9dd" stroke-width="3" stroke-linecap="round" d="M0 0h30m-8 7h27"/>
+          </defs>
+          <path fill="url(#dusk)" d="M0 0h560v229H0Z"/>
+          <circle cx="87" cy="74" r="65" fill="url(#warm)" opacity=".45"/>
+          <path fill="#ffedb0" d="M93 43a32 32 0 1 0 23 49Q69 100 93 43"/>
+          <g opacity=".92">
+            <use href="#twinkle" x="30" y="107"/><use href="#twinkle" x="154" y="39"/>
+            <use href="#twinkle" x="287" y="72"/><use href="#twinkle" x="398" y="44"/>
+            <use href="#twinkle" x="513" y="84"/><use href="#twinkle" x="230" y="129"/>
+            <g fill="#feeeba"><circle cx="38" cy="31" r="2"/><circle cx="220" cy="54" r="2"/><circle cx="265" cy="99" r="2"/><circle cx="332" cy="34" r="2"/><circle cx="363" cy="106" r="2"/><circle cx="480" cy="30" r="2"/><circle cx="197" cy="142" r="2"/></g>
+          </g>
+          <path fill="#544f87" d="M0 172Q74 103 170 181Q259 132 328 172Q401 96 560 150V245H0Z"/>
+          <path fill="#284b70" d="M0 118Q97 149 194 213Q318 158 395 198Q477 132 560 119V239H0Z"/>
+          <path fill="url(#lake)" d="M0 215H560V360H0Z"/>
+          <path fill="#1c415e" d="M0 158Q130 199 177 226H0Z"/>
+          <use href="#pine" transform="translate(-28 218) scale(1.2)"/><use href="#pine" transform="translate(11 222) scale(.8)"/><use href="#pine" transform="translate(51 218) scale(.45)"/>
+          <g opacity=".65"><use href="#ripples" x="71" y="245"/><use href="#ripples" x="222" y="304"/><use href="#ripples" x="310" y="232"/><use href="#ripples" x="400" y="278"/><use href="#ripples" x="496" y="304"/><use href="#ripples" x="166" y="328"/></g>
+          <g class="tower-art">
+            <use href="#pine" x="480" y="219"/><use href="#pine" transform="translate(511 221) scale(1.4)"/>
+            <path d="M353 234q41-49 102-34l105-16v57Z" fill="#264263"/>
+            <path d="M432 133h28l13 78h-54Z" fill="#ffdfbd"/>
+            <path d="M430 147h33l3 19h-40Z" fill="#e56d67"/>
+            <rect x="438" y="186" width="16" height="25" fill="#7e4860" rx="7"/>
+            <rect x="427" y="104" width="38" height="29" fill="#4a416a" stroke="#f5af81" stroke-width="4"/>
+            <path d="M419 103l27-24 27 24Z" fill="#ee7769"/>
+            <rect x="419" y="132" width="54" height="7" rx="3" fill="#aa5261"/>
+            <path class="lit-tower" d="M435 111L6 75V219L435 125Z" fill="url(#beam)"/>
+          </g>
+          <g class="nest-art">
+            <path d="M365 225q9-84-19-77-22 8 19 77 12-61 29-55 12 8-29 55m27 0q0-39-10-62m-44 62q-36-71-51-39-4 17 51 39" fill="#326b68" stroke="#326b68" stroke-width="4"/>
+            <g class="nest-light">
+              <path d="M379 213q50 20 110 0-7 48-55 48-41 0-55-48" fill="#ac633f"/>
+              <path d="M382 216q52 19 102 0m-7 16q-49 22-90-5m13 16q31 10 60 4" fill="none" stroke="#ffb95f" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <g id="duckling">
+              <path d="M0 0q42 12 54 0-5 31-36 25Q-6 21 0 0" fill="#ffcf49"/>
+              <path d="M15 5q21-6 25 5-14 13-25-5" fill="#ffe896"/>
+              <circle cx="6" cy="-9" r="18" fill="#ffdb5d"/>
+              <circle cx="-1" cy="-13" r="2.8" fill="#3c2e53"/><path d="M-9-9l-16 4 16 4Z" fill="#f48747"/>
+            </g>
+          </g>
+          <g class="shore-light" stroke="#ffdc7f" stroke-width="5" stroke-linecap="round" opacity=".86">
+            <path d="M165 235h31m-51 9h76m-51 12h43m-46 16h85m-49 14h30m-73 14h83m-28 14h47m-85 16h98"/>
+          </g>
+          <g class="gust" stroke="#d9f9f7" opacity=".78" fill="none" stroke-width="4" stroke-linecap="round">
+            <path d="M64 152h187a20 20 0 1 0-18-26M127 167h156a15 15 0 1 1-15 18M82 181h68"/>
+            <path d="M18 268q23 16 45 0t45 0M291 266q25 23 50 0t50 0"/>
+          </g>
+          <g class="mist" fill="#e0e7f9" opacity=".84">
+            <rect x="189" y="128" width="413" height="33" rx="17"/>
+            <rect x="273" y="181" width="287" height="47" rx="24"/>
+            <rect x="379" y="165" width="210" height="32" rx="16"/>
+            <rect x="95" y="144" width="209" height="27" rx="15"/>
+          </g>
+          <g id="paper-boat">
+            <g class="leaf"><path d="M9 0V-120" stroke="#713e34" stroke-width="5"/><path d="M11-117q84 20 50 92Q0-46 11-117" fill="#88d496"/><path d="M15-109l45 77" stroke="#438658" stroke-width="3"/></g>
+            <g class="fish"><path d="M-57 13q-21-32-54 0l-17-12v27l17-12q25 30 54-3" fill="#ff8964"/><circle cx="-75" cy="8" r="3" fill="#351c36"/></g>
+            <g class="brass"><path d="M26-9V-88h33v16" fill="none" stroke="#874738" stroke-width="5"/><path d="M39-43q6-42 20-31 9-4 16 31Z" fill="#ffcb45"/><circle cx="57" cy="-42" r="5" fill="#ef963c"/></g>
+            <g class="flies" fill="#f8fc87"><circle cx="-77" cy="-45" r="4"/><circle cx="-49" cy="-85" r="5"/><circle cx="-24" cy="-93" r="3"/><circle cx="25" cy="-77" r="4"/><circle cx="67" cy="-69" r="5"/></g>
+            <path d="M-65 1L0-50 64 1Z" fill="#fff8dd"/>
+            <path d="M-75-31L41 8l-87-4Z" fill="#ff9b76"/>
+            <path d="M75-34L-46 4l91 5Z" fill="#ffe2b0"/>
+            <path d="M-49 18q42 7 101-1" stroke="#91dfea" stroke-width="4" fill="none" stroke-linecap="round"/>
+          </g>
+          <g id="star-location">
+            <circle r="65" fill="url(#warm)"/>
+            <path d="M0-30L9-11 31-8 15 7 19 28 0 17-20 28-16 6-31-9-10-12Z" fill="#ffe16e" stroke="#fff5b9" stroke-linejoin="round" stroke-width="3"/>
+            <g fill="#653651"><circle cx="-7" cy="-2" r="2.4"/><circle cx="7" cy="-2" r="2.4"/></g>
+            <path d="M-4 5q4 6 8 0" stroke="#653651" stroke-linecap="round" stroke-width="2" fill="none"/>
+          </g>
+          <path d="M0 360v-48q24 10 26 34-3-59 20-52 9 5-8 51 26-38 45-20 5 10-22 35Zm560 0v-71q-23 4-24 38-6-57-25-42-8 11 6 47-33-31-44-13-3 16 28 41Z" fill="#162f52"/>
+        </svg>
+        <p id="tale" aria-live="polite"></p>
+      </div>
+      <div class="controls story-panel">
+        <h2 id="reader"></h2>
+        <p id="continue-tale"></p>
+        <div class="pair" id="options"></div>
+        <button id="another-ending" hidden>看看另一种结局</button>
+        <div class="pair"><button id="previous-scene">回到上一幕</button><button id="restart-story">从头再讲</button></div>
+        <p class="tale-note">不录音，不保存。用手指一指也能接故事。</p>
+      </div>
+    </div>
+  </section>
+  <section id="study" hidden>
     <div class="headline">
-      <div><h1>今天一起读什么？</h1><p>从 3,000 个汉字和 635 个词句里，挑几张卡片一起练习。</p></div>
+      <div><h1>今天一起读什么？</h1><p>3,000 个汉字和 635 个词句。可备份当前档案的标记。</p></div>
       <img src="./components/app_hello/ui/art/reading-book.png" alt="">
     </div>
     <div class="tools">
@@ -30,6 +233,13 @@
       <select id="filter" aria-label="练习状态"><option value="">全部卡片</option><option value="practice">想练习</option><option value="known">已认识</option></select>
     </div>
     <div class="line"><small id="counts" role="status"></small><button id="print">打印本页</button></div>
+    <fieldset id="mark-actions" disabled>
+      <legend>识字标记</legend>
+      <button id="undo" disabled>撤销上次</button><button id="export">备份标记</button>
+      <button id="import">导入标记</button><input type="file" id="backup" accept=".json,application/json" hidden>
+    </fieldset>
+    <div id="preview" hidden><p id="preview-summary"></p><button id="merge">确认合并</button> <button id="cancel-merge">取消</button></div>
+    <p id="mark-info" role="status"></p>
     <div id="cards"></div>
     <div class="line" id="pager">
       <button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button>
@@ -37,7 +247,7 @@
   </section>
   <section id="media" hidden>
     <div class="headline">
-      <div><h1>我的素材库</h1><p>导入图片、音频或视频，给它取一个好记的名字。每份最多 100 MiB。</p></div>
+      <div><h1>我的素材库</h1><p>图片、音频或视频每份最多 100 MiB。仅存于当前浏览器，不同步到盒子。</p></div>
       <img src="./components/app_hello/ui/art/television.png" alt="">
     </div>
     <div class="tools">
@@ -48,7 +258,7 @@
     <p id="feedback" role="status"></p>
     <div id="items"></div>
   </section>
-  <footer>学习标记和素材只保存在这个浏览器，清除网站数据会丢失。请保留原件。这里不连接设备或家庭工作台。</footer>
+  <footer>本页资料只保存在这个浏览器，清除网站数据会丢失。请保留原件。这里不连接设备或家庭工作台。</footer>
 </main>
 </body>
 </html>

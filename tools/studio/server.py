@@ -1,5 +1,6 @@
 """LAN-only HTTPS services for one family and one paired toy."""
 from admins import Admins
+from recording_policy import RecordingPolicy
 from collections import deque
 import hashlib
 import hmac
@@ -23,6 +24,7 @@ from learning import Learning
 from studio_config import lan_ip, reserve_bytes
 import voice
 import tts
+from voice_lab import VoiceLab
 from providers import ai_provider, asr_provider
 from dialogue import Assistant, DeviceTools, Doubao, credential
 from replies import ReplyCache, REPLY_MIN, REPLY_MAX, ReplyUnavailable
@@ -43,6 +45,7 @@ class Application:
         self.library = catalog
         self.learning = Learning(catalog.root)
         self.agent = Agent(private, catalog)
+        self.speech = VoiceLab(private, catalog.root, self.agent.model)
         self.captions = voice.PartialASR()
         self.intent = intent
         self.replies = replies
@@ -50,6 +53,7 @@ class Application:
         self.convert = BoundedSemaphore(1)
         self.recognizing = Lock()
         self.recording = Lock()
+        self.recording_policy = RecordingPolicy(catalog.root)
         self.history = {}
         self.lock = Lock()
         self.admins = Admins(private)
@@ -267,6 +271,11 @@ class Handler(BaseHTTPRequestHandler):
             idle_until = received + voice.PARTIAL_SECONDS
         if not self.authorized():
             return self.reply(403)
+        # Old firmware sends previews and whole utterances on the same route.
+        # Consume the authenticated body first so the client receives a normal reply.
+        if (not final and asr_provider(self.app.private) == "doubao"
+                and os.getenv("BABYBOX_CLOUD_PREVIEWS") != "1"):
+            return self.reply(200, b'{"text":""}')
         text = self.app.captions.transcribe(bytes(samples), deadline)
         if not self.authorized():
             return self.reply(403)
@@ -341,7 +350,7 @@ class Handler(BaseHTTPRequestHandler):
         if not self.authorized():
             return self.reply(403)
         try:
-            pcm = tts.synthesize(text)
+            pcm = self.app.speech.synthesize(text)
         except (ValueError, OSError, RuntimeError):
             return self.reply(503)
         if not self.authorized():
@@ -351,6 +360,10 @@ class Handler(BaseHTTPRequestHandler):
         return self.reply(200, pcm, "application/octet-stream")
 
     def toy(self):
+        if self.command == "GET" and self.path == "/recordings/permission":
+            with self.app.recording:
+                ok = self.app.recording_policy.status(self.owner())["enabled"]
+            return self.reply(200,b"allow" if ok else b"deny","text/plain")
         if self.command == "POST" and self.path == "/speak":
             return self.speak()
         if (self.command, self.path) in (("GET", "/learn/deck"), ("POST", "/learn/result")):
@@ -435,6 +448,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(413)
         if not self.size or self.size % 2 or not re.fullmatch("[0-9]+", self.headers["Content-Length"]):
             return self.reply(400)
+        if not self.app.recording_policy.status(self.owner())["enabled"]:
+            return self.reply(403)
         if not self.app.allow(self.peer, "recording", 30):
             return self.reply(429)
         pcm = self.rfile.read(self.size)
@@ -442,7 +457,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(400)
         # Never hold a write lock while waiting for an upload or sending a reply.
         with self.app.recording:
-            if not self.authorized():
+            if not self.authorized() or not self.app.recording_policy.status(self.owner())["enabled"]:
                 status = 403
             else:
                 try:
@@ -475,12 +490,16 @@ class Handler(BaseHTTPRequestHandler):
         if self.command=='GET':
             if path=='/':
                 return self.reply(200,ROOT/'index.html','text/html; charset=utf-8')
+            if self.path == '/api/recording-backup' and not self.server.local_only:
+                with self.app.recording:
+                    value = self.app.recording_policy.status(self.app.pairing())
+                return self.respond(value)
             if path == '/api/setup':
                 if self.server.local_only:
                     return self.respond(dict(ai="off", voice="off", asr="off", paired=False, demo=True))
                 return self.respond(dict(ai=ai_provider(self.app.private), voice=tts.provider(),
                     asr=asr_provider(self.app.private), paired=self.app.pairing() is not None,
-                    demo=os.environ.get('BABYBOX_DEMO') == '1'))
+                    sound=self.app.speech.settings(), demo=os.environ.get('BABYBOX_DEMO') == '1'))
             if path in ICONS:
                 return self.reply(200, ICONS[path], 'image/png')
             if path in STATIC:
@@ -505,6 +524,20 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(403)
         if self.headers.get('Origin','https://'+self.server.host)!='https://'+self.server.host:
             return self.reply(403)
+        if self.command == 'PUT' and self.path == '/api/recording-backup' and not self.server.local_only:
+            if self.headers.get_all("X-BabyBox-Studio") != ["1"] or self.headers.get_all("Content-Type") != ["application/json"]:
+                return self.reply(400)
+            if not 0 < self.size <= 200:
+                return self.reply(413)
+            data=json.loads(self.rfile.read(self.size).decode(), object_pairs_hook=unique)
+            with self.app.recording:
+                owner=self.app.pairing()
+                value=self.app.recording_policy.save(owner,data)
+                if owner!=self.app.pairing():
+                    value=None
+            return self.respond(value) if value is not None else self.reply(409)
+        if path.startswith("/api/voice/") and not self.server.local_only:
+            return self.voice_controls(path)
         if self.command=='PUT' and path=='/api/videos':
             return self.upload()
         clip=re.fullmatch('/api/clip/([1-9][0-9]{0,9})',path)
@@ -519,6 +552,38 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400)
             return self.respond(db.update(int(edit[1]),value['name'],value.get('tags',''),value.get('enabled')))
         self.reply(404)
+
+    def voice_controls(self,path):
+        # Parent auth, host, origin and CSRF header verified in dispatch/parent.
+        if self.path != path or self.headers.get_all("X-BabyBox-Studio") != ["1"]:
+            return self.reply(400)
+        if not self.app.allow(self.peer,"voice-controls",30):
+            return self.reply(429)
+        lab = self.app.speech
+        if self.command=="PUT" and path=="/api/voice/preset":
+            if self.headers.get_all("Content-Type") != ["application/json"]:
+                return self.reply(415)
+            if not 0 < self.size <= 128:
+                return self.reply(413)
+            body = json.loads(self.rfile.read(self.size).decode(), object_pairs_hook=unique)
+            if not isinstance(body,dict) or set(body) not in (
+                    {"preset","previous"},{"preset","previous","speaker","previousSpeaker"}):
+                return self.reply(400)
+            if not lab.save(body["previous"],body["preset"],body.get("previousSpeaker"),body.get("speaker")):
+                return self.reply(409)
+            return self.respond(lab.settings())
+        if self.command != "POST":
+            return self.reply(404)
+        if self.size:
+            return self.reply(400)
+        check = re.fullmatch(r"/api/voice/check/(asr|ai|voice)",path)
+        if check:
+            return self.respond(lab.check(check[1]))
+        preview = re.fullmatch(r"/api/voice/preview/(gentle|bright|calm)"
+                               r"(?:/(ducks|numbers|question|tones)(?:/([a-z0-9_-]{1,21}))?)?",path)
+        if preview:
+            return self.reply(200,lab.preview(preview[1],preview[2] or "ducks",preview[3]),"audio/wav")
+        return self.reply(404)
 
     def preview(self,path,mime):
         size=path.stat().st_size

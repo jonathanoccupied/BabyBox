@@ -13,9 +13,14 @@ static void save_award(struct app_hello *c,int page)
     }
 }
 
-void activity_lab(struct app_hello *c,bool enter)
+void activity_lab(struct app_hello *c,action_t enter)
 {
     lab_t *g=&c->lab;
+    if (enter==OPEN_FAMILY) {
+        bool ok=lab_card(&c->family_card,false);
+        lab_family(g,c->entered,ok ? c->family_card : UINT32_MAX);
+        return;
+    }
     if (enter) {
         lab_welcome(g,c->entered);
         if (!lab_progress(c->awards,0)) fprintf(stderr,"Lab progress unavailable\n");
@@ -23,6 +28,11 @@ void activity_lab(struct app_hello *c,bool enter)
             if (c->unsaved_awards&(1u<<i)) save_award(c,i);
         memcpy(g->completed,c->awards,sizeof c->awards);
         return;
+    }
+    if (g->family.save) {
+        g->family.save=false;
+        g->family.save_failed=!lab_card(&g->family.card,true);
+        if (!g->family.save_failed) c->family_card=g->family.card;
     }
     if (lab_earned(g)) {
         uint32_t bit=1u<<(g->level-1);
@@ -121,7 +131,7 @@ bool activity_tick(struct app_hello *c,unsigned now)
                  !c->state.paused && !c->state.ended;
     settings_idle(s,now,busy,playing || c->unsaved_awards ||
                   port_thinking() || port_preparing_reply());
-    bool active=experiment && !s->asleep;
+    bool active=experiment && !s->asleep && !g->family.enabled;
     int tilt=prefs_tilt(active);
     motion_sample_t axes=prefs_motion(active && g->page==LAB_BALANCE && g->level>=13 && g->level<=21);
     if (active && advanced(g)) {

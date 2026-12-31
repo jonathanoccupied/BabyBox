@@ -195,12 +195,62 @@
       <div><dt>语音合成</dt><dd id="voice-state"></dd></div>
       <div><dt>语音识别</dt><dd id="asr-state"></dd></div>
     </dl>
+    <section id="recording-backup" hidden aria-labelledby="backup-title">
+      <header class="service-heading"><h3 id="backup-title">盒子里的留言</h3>
+        <button type="button" id="backup-change" class="small-button" disabled>检查中</button>
+      </header>
+      <p id="backup-status" role="status"></p>
+      <p>开启后，这台盒子上已有和今后录制的留言都会备份到家庭工作台。停止后已保存的副本仍保留。旧固件可能继续尝试传送，请同时升级工作台和固件。</p>
+    </section>
+    <section id="voice-lab" hidden aria-label="试听和语音自检">
+      <div id="voice-picker">
+        <h3 id="voice-title">试听小特的回答</h3>
+        <p id="voice-selected"></p>
+        <p id="voice-kind"></p>
+        <label class="field-label" id="voice-speaker-label" hidden>本地说话人
+          <select id="voice-speaker" class="text-input"></select>
+        </label>
+        <div class="voice-fields">
+          <label class="field-label">试听预设
+            <select id="voice-preset" class="text-input">
+              <option value="gentle">柔和</option>
+              <option value="bright">明快</option>
+              <option value="calm">沉稳</option>
+            </select>
+          </label>
+          <label class="field-label">试读内容
+            <select id="voice-phrase" class="text-input">
+              <option value="ducks">把两只小鸭送回家。</option>
+              <option value="numbers">音量是30。我们来玩第12关。</option>
+              <option value="question">小朋友，你看见天上的月亮了吗？</option>
+              <option value="tones">长长的小路旁，小树长高了。</option>
+            </select>
+          </label>
+        </div>
+        <div class="voice-buttons">
+          <button class="primary-button" id="voice-preview" type="button">试听</button>
+          <button class="secondary-button" id="voice-save" type="button">使用此预设</button>
+        </div>
+        <audio hidden controls preload="none" id="voice-audio"></audio>
+        <p role="status" id="voice-feedback"></p>
+      </div>
+      <header class="service-heading">
+        <h3>语音自检</h3>
+        <button class="small-button" type="button" id="voice-check">检查本地服务</button>
+      </header>
+      <p id="voice-scope"></p>
+      <dl class="voice-report" aria-live="polite">
+        <div><dt>听懂</dt><dd id="check-asr"></dd></div>
+        <div><dt>回答</dt><dd id="check-ai"></dd></div>
+        <div><dt>朗读</dt><dd id="check-voice"></dd></div>
+      </dl>
+    </section>
     <details id="setup-options">
       <summary>怎样切换声音和 AI 服务？</summary>
-      <p>在部署端修改以下环境变量并重启工作台。使用容器时，请重新创建容器以加载新配置。</p>
-      <p><b>离线朗读</b>　默认使用 eSpeak NG。将 <code>BABYBOX_VOICE_PRESET</code> 设为 <code>gentle</code>（温柔）、<code>bright</code>（明快）或 <code>calm</code>（沉稳）。</p>
-      <p><b>离线语音识别</b>　按部署指南安装语言模型后，设置 <code>BABYBOX_ASR=vosk</code>。</p>
-      <p><b>AI 对话</b>　<code>BABYBOX_AI_PROVIDER</code> 可选 <code>off</code>、<code>ollama</code>、<code>deepseek</code>、<code>openai</code>、<code>qwen</code> 或 <code>compatible</code>。先按部署指南准备模型或凭据，云端服务可能收费。</p>
+      <p><b>启动器</b>　保留原有主机和配对设置。添加 <code>--offline-voice</code> 安装 Vosk 与 Piper，或分别用 <code>--asr vosk</code> 和 <code>--voice espeak</code> 选择识别和朗读。Python 本机演示不提供语音，请用 Docker 体验。</p>
+      <p><b>预设</b>　<code>--preset</code> 优先于 <code>BABYBOX_VOICE_PRESET</code>。任选 <code>gentle</code>、<code>bright</code> 或 <code>calm</code> 即会锁定。要在这里保存，请移除两处设置后重新创建容器。</p>
+      <p><b>对话</b>　<code>BABYBOX_AI_PROVIDER</code> 可选 <code>off</code>、<code>ollama</code>、<code>deepseek</code>、<code>openai</code>、<code>qwen</code> 或 <code>compatible</code>。修改模型或 <code>BABYBOX_ASR</code> 后重新创建容器，点“重新读取”核对。云端服务可能收费。</p>
+      <p>设备的一次动态朗读限 60 个字符、256 字节，音频最长 20 秒。更换预设不会改变已安装的固定提示、课程或家人录音。</p>
     </details>
     <aside class="privacy"><strong>家庭隐私</strong>
       <p id="privacy-mode"></p>

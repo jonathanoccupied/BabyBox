@@ -117,7 +117,7 @@ void lab_open_seed(lab_t *s,unsigned now,unsigned seed)
 
 void lab_motion(lab_t *s,int tilt)
 {
-    if (s->page==LAB_MENU) return;
+    if (s->page==LAB_MENU || s->family.enabled) return;
     int t=tilt<-100 ? -100 : tilt>100 ? 100 : tilt;
     if (abs(t)<=TILT_DEADBAND) t=0;
     if (advanced(s)) { s->world.roll=t; return; }

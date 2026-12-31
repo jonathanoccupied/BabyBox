@@ -240,11 +240,44 @@ static bool play_track(toy_t state)
     return app_media_play(clip.data,clip.length,video,state.token);
 }
 
+const uint8_t *port_lab_hints(size_t *size)
+{
+    clip_t clip=library_get(&board.lib,8,0,"hints");
+    *size=clip.length;
+    return clip.data;
+}
+
 const uint8_t *port_lab_audio(size_t *size)
 {
     clip_t clip=library_get(&board.lib,7,0,"lab");
     *size=clip.length;
     return clip.data;
+}
+
+const uint8_t *port_pictures(size_t *length)
+{
+    // UI thread only. The atlas lives as long as the firmware's lesson bank.
+    static uint8_t *atlas;
+    static bool failed;
+    if (!atlas && !failed) {
+        size_t size=LESSON_ATLAS_BYTES;
+        atlas=heap_caps_malloc(size,MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!library_read_atlas(&board.lib,atlas,size)) {
+            free(atlas);
+            atlas=NULL;
+            failed=true;
+            ESP_LOGW("reading","Pictures unavailable");
+        }
+    }
+    *length=atlas ? LESSON_ATLAS_BYTES : 0;
+    return atlas;
+}
+
+const uint8_t *port_explore(size_t *size)
+{
+    clip_t extra=library_get(&board.lib,10,0,"explore");
+    *size=extra.length;
+    return extra.data;
 }
 
 const uint8_t *port_course(size_t *size)

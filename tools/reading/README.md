@@ -2,7 +2,7 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
-The firmware includes the first nine characters, all fixed prompts and the illustrations. The home Studio needs no synthesis model for these activities. See the [course notes](../studio/LESSONS.md) for the sources, licenses and rebuild steps for the character list, example words, stroke centerlines and offline audio. Reading activities play synthesized Mandarin without recording children.
+The development build includes the first nine characters, a second pack of twelve, all fixed prompts and the illustrations. The home Studio needs no synthesis model for these activities. See the [course notes](../studio/LESSONS.md) for the sources, licenses and rebuild steps for the character list, example words, stroke centerlines and offline audio. Reading activities play synthesized Mandarin without recording children.
 
 ## Rebuild audio offline
 
