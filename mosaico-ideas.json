@@ -1,0 +1,23 @@
+{
+  "schema": "mosaico-ideas/project-release/1",
+  "project": {"title": "BabyBox · 识字与科学实验室", "content_type": "software", "category_id": 29},
+  "firmware": "build/babybox-system-update.irisfw",
+  "website": {"readme": "docs/community.md", "covers": ["docs/assets/cover.png"]},
+  "device": {
+    "default_locale": "zh-CN",
+    "presentations": {
+      "zh-CN": {
+        "name": "BabyBox 学习盒子",
+        "description": "和小熊一起看图识字、玩科学实验、录下发现。内置课程离线可用。",
+        "font": "managed_components/lvgl__lvgl/scripts/built_in_font/SourceHanSansSC-Normal.otf",
+        "icon": "components/app_hello/ui/art/cub.png"
+      },
+      "en": {
+        "name": "BabyBox",
+        "description": "Explore science, learn Chinese characters and record discoveries. Offline play with Mandarin audio.",
+        "font": "managed_components/lvgl__lvgl/scripts/built_in_font/SourceHanSansSC-Normal.otf",
+        "icon": "components/app_hello/ui/art/cub.png"
+      }
+    }
+  }
+}

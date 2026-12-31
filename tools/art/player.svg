@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="988" height="480" viewBox="0 0 988 480" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+ <path id="spark" d="M0 -19Q3 -3 18 0Q3 3 0 19Q-3 3 -18 0Q-3 -3 0 -19" fill="#fffbe9"/>
+ <clipPath id="crop"><rect width="480" height="480" rx="60"/></clipPath>
+ <g id="skip"><circle r="51" fill="#fff8e7"/><path d="M-18 -19Q-18 -25 -12 -22L14 -3Q18 0 14 3L-12 22Q-18 25 -18 19ZM18 -20V20" stroke="#314759" stroke-width="7" fill="#314759"/></g>
+ <g id="controls">
+ <g transform="translate(63 63)"><circle r="45" fill="#fff8e7"/><path d="M-25 -2L0 -25L25 -2L20 -2V19Q20 23 16 23H6V6H-6Q-6 23 -6 23H-16Q-20 23 -20 19V-2Z" fill="#704038"/></g>
+ <use xlink:href="#skip" transform="translate(87 384) scale(-1 1)"/><use xlink:href="#skip" transform="translate(393 384)"/>
+ <circle r="66" cx="240" cy="384" fill="#30396b"/>
+ <path d="M223 360V408M257 360V408" stroke-width="19" stroke="#fff9e9"/>
+ </g>
+ <g id="carriage">
+ <rect width="115" height="69" rx="12" fill="#f26a4a"/><path d="M9 0H106" stroke="#ffdc67" stroke-width="12"/>
+ <g fill="#343253"><circle cx="23" cy="72" r="18"/><circle cx="91" cy="72" r="18"/></g>
+ <g fill="#fff8e7"><circle cx="23" cy="72" r="7"/><circle cx="91" cy="72" r="7"/></g></g>
+</defs>
+<g clip-path="url(#crop)">
+ <rect width="480" height="480" fill="#98d9f9"/>
+ <circle cx="360" cy="74" r="47" fill="#ffdd67"/><path d="M299 106H418" stroke="#f8f8e6" stroke-width="32"/>
+ <path d="M-20 240Q110 76 240 221Q340 125 500 195V500H-20" fill="#65c6a1"/>
+ <path d="M-20 293Q80 172 266 255Q302 171 510 244V500H-20" fill="#4eac83"/>
+ <path d="M-5 296H485" stroke="#385576" stroke-width="10"/>
+ <path d="M-5 235H385" stroke="#343253" stroke-width="13"/>
+ <use xlink:href="#carriage" x="16" y="201"/><use xlink:href="#carriage" x="148" y="201"/>
+ <g transform="translate(281 201)"><rect y="-63" width="85" height="114" rx="14" fill="#4f60ce"/><rect x="15" y="-50" width="52" height="48" rx="12" fill="#fff8e7"/><rect x="100" y="-24" width="30" height="34" rx="4" fill="#4b4365"/><path d="M95 -27H135M0 -64H86" stroke="#f15a45" stroke-width="14"/><rect width="155" height="69" rx="15" fill="#ffbd37"/><path d="M0 49H155" stroke-width="17" stroke="#fa6252"/><circle cx="35" cy="65" r="25" fill="#343253"/><circle cx="35" cy="65" r="11" fill="#fff8e7"/><circle cx="119" cy="70" r="19" fill="#343253"/><circle cx="119" cy="70" r="8" fill="#fff8e7"/></g>
+ <use xlink:href="#controls"/>
+</g>
+<g transform="translate(508)">
+ <rect width="480" height="480" rx="60" fill="#ffda72"/>
+ <circle cx="240" cy="174" r="128" fill="#ffbe58"/><circle cx="240" cy="174" r="115" fill="#ffebac"/>
+ <g transform="translate(241 181) scale(1.32)">
+ <path d="M-64 17C-69 -92 69 -92 64 17" fill="none" stroke="#bd463e" stroke-width="23"/>
+ <path d="M-65 12C-70 -98 70 -98 65 12" fill="none" stroke="#ff7050" stroke-width="18"/>
+ <path d="M-56 -31Q-40 -66 0 -68" fill="none" stroke="#ffb59b" stroke-width="6"/>
+ <g id="pad"><rect x="-81" y="1" width="32" height="58" rx="16" fill="#ff744d"/><rect x="-63" y="-3" width="23" height="66" rx="11" fill="#5b3861"/></g>
+ <use xlink:href="#pad" transform="scale(-1 1)"/>
+ <g fill="#653868" transform="rotate(-10)">
+ <path d="M-16 39V-10Q-16 -15 -11 -16L24 -22Q30 -23 30 -16V30H20V-4L-6 1V39Z"/>
+ <ellipse rx="15" ry="12" cx="-21" cy="39"/><ellipse rx="15" ry="12" cx="15" cy="31"/></g></g>
+ <use xlink:href="#spark" x="79" y="214"/><use xlink:href="#spark" x="385" y="115"/>
+ <use xlink:href="#controls"/>
+</g>
+</svg>

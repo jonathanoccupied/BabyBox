@@ -1,0 +1,18 @@
+BabyBox
+Copyright 2026 BabyBox contributors
+
+Original BabyBox code and documentation are licensed under the Apache
+License, Version 2.0. See LICENSE and THIRD_PARTY.md.
+
+This application adapts Apache-2.0 files from the ESP-Mosaico Hello World
+template. BabyBox contributors modified the display, application logic,
+host simulation and device entry point.
+
+Reading illustrations include adapted Noto Emoji artwork from Google Inc.
+Stroke data is adapted from Hanzi Writer Data and Make Me a Hanzi.
+Copyright (C) 1999 Arphic Technology Co., Ltd.
+The stroke data remains under the Arphic Public License.
+The accompanying fonts and bitmap atlas retain their own licenses.
+
+Thanks to Open Home Foundation's voice dataset contributors and the
+Piper project for the Mandarin voice used to generate the bundled speech.

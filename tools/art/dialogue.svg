@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1496" height="480" viewBox="0 0 1496 480" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+ <g id="house" transform="translate(63 63)"><circle r="45" fill="#fff8e7"/><path d="M-25 -2L0 -25L25 -2L20 -2V19Q20 23 16 23H6V6H-6V23H-16Q-20 23 -20 19V-2Z" fill="#704038"/></g>
+ <g id="wave" fill="none" stroke-width="16"><path d="M-105 -9V9M-75 -28V28M-45 -14V14M-15 -38V38M15 -23V23M45 -32V32M75 -12V12M105 -5V5"/></g>
+ <path id="spark" d="M0 -19Q3 -3 18 0Q3 3 0 19Q-3 3 -18 0Q-3 -3 0 -19" fill="#fffbe9"/>
+ <g id="bear">
+ <g fill="#a85334" stroke="#fff8e7" stroke-width="6"><circle cx="-41" cy="-37" r="21"/><circle cx="41" cy="-37" r="21"/></g>
+ <circle r="11" cx="-41" cy="-37" fill="#683629"/><circle r="11" cx="41" cy="-37" fill="#683629"/>
+ <path d="M-55 6Q-52 -47 0 -47Q52 -47 55 6Q58 51 0 51Q-58 51 -55 6" fill="#ab5737"/>
+ <path d="M-37 13Q-35 4 -18 4Q0 -5 18 4Q35 4 37 13Q38 39 0 39Q-38 39 -37 13" fill="#ffe5b7"/>
+ <g fill="#382033"><ellipse cx="-22" cy="-8" rx="5" ry="7"/><ellipse cx="22" cy="-8" rx="5" ry="7"/><ellipse cy="8" rx="9" ry="6"/></g>
+ <path d="M-12 19Q-8 24 0 18Q8 24 12 19M0 11V18" fill="none" stroke="#452437" stroke-width="4"/>
+ <g fill="#ff967e"><ellipse cx="-37" cy="6" rx="8" ry="5"/><ellipse cx="37" cy="6" rx="8" ry="5"/></g></g>
+ <g id="skip"><circle r="51" fill="#fff8e7"/><path d="M-18 -19Q-18 -25 -12 -22L14 -3Q18 0 14 3L-12 22Q-18 25 -18 19ZM18 -20V20" stroke="#314759" stroke-width="7" fill="#314759"/></g>
+</defs>
+<rect width="480" height="480" rx="60" fill="#ffdb78"/>
+<use xlink:href="#house"/>
+<circle cx="240" cy="142" r="115" fill="#ffe9a4"/><circle cx="240" cy="142" r="104" fill="#fff1c1"/>
+<use xlink:href="#bear" transform="translate(240 145) scale(1.65) rotate(6)"/>
+<use xlink:href="#spark" x="70" y="185"/><use xlink:href="#spark" x="395" y="96"/>
+<use xlink:href="#wave" stroke="#ab5737" transform="translate(240 260) scale(.55)"/>
+<rect x="20" y="299" width="213" height="163" rx="44" fill="#fff8e7"/>
+<g transform="translate(126 381) scale(.87)">
+<path d="M-64 17C-69 -92 69 -92 64 17" fill="none" stroke="#bd463e" stroke-width="23"/>
+<path d="M-65 12C-70 -98 70 -98 65 12" fill="none" stroke="#ff7050" stroke-width="18"/>
+<path d="M-56 -31Q-40 -66 0 -68" fill="none" stroke="#ffb59b" stroke-width="6"/>
+<g id="headset"><rect x="-81" y="1" width="32" height="58" rx="16" fill="#ff744d"/><rect x="-63" y="-3" width="23" height="66" rx="11" fill="#5b3861"/></g>
+<use xlink:href="#headset" transform="scale(-1 1)"/>
+<g fill="#653868" transform="rotate(-10)"><path d="M-16 39V-10Q-16 -15 -11 -16L24 -22Q30 -23 30 -16V30H20V-4L-6 1V39Z"/>
+<ellipse rx="15" ry="12" cx="-21" cy="39"/><ellipse rx="15" ry="12" cx="15" cy="31"/></g></g>
+<rect x="247" y="299" width="213" height="163" rx="44" fill="#fff8e7"/>
+<g transform="translate(286 368) scale(.87)"><rect y="-56" width="85" height="114" rx="14" fill="#4f60ce"/><rect x="15" y="-43" width="52" height="38" rx="12" fill="#c0edff"/><rect x="100" y="-24" width="30" height="34" rx="4" fill="#4b4365"/><path d="M95 -27H135M0 -56H86" stroke="#f15a45" stroke-width="14"/><rect width="155" height="69" rx="15" fill="#ffbd37"/><path d="M0 49H155" stroke-width="17" stroke="#fa6252"/><circle cx="35" cy="65" r="25" fill="#343253"/><circle cx="35" cy="65" r="11" fill="#fff8e7"/><circle cx="119" cy="70" r="19" fill="#343253"/><circle cx="119" cy="70" r="8" fill="#fff8e7"/></g>
+<g transform="translate(508)">
+ <rect width="480" height="480" rx="60" fill="#ffc5b7"/>
+ <use xlink:href="#house"/>
+ <use xlink:href="#wave" transform="translate(240 233) scale(1.75 2.0)" stroke="#ff887f"/>
+ <circle cx="240" cy="221" r="135" fill="#ffada3"/><circle cx="240" cy="221" r="109" fill="#fff7e9"/>
+ <g transform="translate(240 223) scale(1.08)">
+ <path d="M0 40V65M-27 68H27M-51 -5V3C-51 63 51 63 51 3V-5" stroke="#723f60" stroke-width="12" fill="none"/>
+ <rect x="-36" y="-76" width="72" height="104" rx="36" fill="#d93c59"/>
+ <rect x="-36" y="-78" width="72" height="98" rx="36" fill="#ff5261"/>
+ <path d="M-34 -44H-18M-34 -29H-18M34 -44H18M34 -29H18" stroke="#b63451" stroke-width="7"/>
+ <path d="M-23 -57Q-16 -70 -3 -69" stroke="#ffac9d" stroke-width="6" fill="none"/></g>
+ <rect x="133" y="364" width="214" height="98" rx="49" fill="#de3553"/>
+ <rect x="216" y="389" width="48" height="48" rx="10" fill="#fff9e9"/>
+ <circle cx="240" cy="58" r="16" fill="#de3553"/>
+</g>
+<g transform="translate(1016)">
+ <rect width="480" height="480" rx="60" fill="#99e9d2"/>
+ <use xlink:href="#house"/>
+ <circle cx="240" cy="187" r="131" fill="#bdf8e2"/>
+ <rect x="88" y="124" width="304" height="152" rx="50" fill="#235b66"/>
+ <use xlink:href="#wave" transform="translate(240 200)" stroke="#9deccf"/>
+ <use xlink:href="#spark" x="103" y="303"/><use xlink:href="#spark" x="398" y="102"/>
+ <use xlink:href="#skip" transform="translate(87 384) scale(-1 1)"/><use xlink:href="#skip" transform="translate(393 384)"/>
+ <circle r="66" cx="240" cy="384" fill="#225568"/>
+ <path d="M223 360V408M257 360V408" stroke-width="19" stroke="#fff9e9"/>
+</g></svg>

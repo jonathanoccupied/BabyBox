@@ -1,0 +1,26 @@
+{
+  "effects": "tools/library/train.py effects() and tools/lab/make_audio.py ding()",
+  "metadata_sha256": "48477042ba5f07dc1f10ac535a25f21bb6a0f9c40581d2f6d0ce5f51a1d347a6",
+  "model_sha256": "83a5268616ad0aa2d3e2b67158824b5e23b24e0973473ce28859c059457b824e",
+  "prior_piper_sha256": "1ebc800bd9f48026689a38aef7ab6ba68d94e349fae7e330dca0d3c28e5c6957",
+  "sha256": {
+    "media/lab.bin": "8bfddea86fb068dda1946e36f314ec2790422281f84b55f7880e368ca55d3f78",
+    "media/music/train.mp3": "949f5678185c71324b4e5dc0e52a318c0f75462c96390e7af715d72fb39bbcb8",
+    "media/prompts/bear.mp3": "a6ed672167e26dae830b6244d3dc14997128d90126464d2471ff4b50c7ccfbfb",
+    "media/prompts/clarify.mp3": "3bc088941ca00d9f32a7693eadff4fd090d4eb3ee8dd0509f8775b387eede38f",
+    "media/prompts/empty.mp3": "5f06b06e48293c6d9d01f0ef0f307219ff208e3010cfb43af3ee0975a87fb917",
+    "media/prompts/listen.mp3": "74da16a5346486d849678890220e6c4b9da7e5562b1f858e308ccab031e7204d",
+    "media/prompts/missing.mp3": "5dd423d0440f25f4c9ea5b6011f3b01f6c9956a37acbdc04f39a2cefd78cc610",
+    "media/prompts/music.mp3": "69fd3a94e1732f71c271b359b9d68c8928b08b19a10f9f2504c4ddfceeae1ee8",
+    "media/prompts/nomatch.mp3": "392ca8667ebd0ba168f4b3fbaab786c0fff5a08bb24b2879bdf9076e1f86cb36",
+    "media/prompts/record.mp3": "ae92be2dd47972e5a24a7809cd3398319eb6c3e4a985eb97231ab55a6903d67e",
+    "media/prompts/replay.mp3": "7d381a06032cdf66133402a9764d474fecde1970154d4f013e5db8cc0eac5f3d",
+    "media/prompts/start.mp3": "79f83e00bdbedc39693427d51bb8993c1cc7cc803d24edbcaacf83aff3869c04",
+    "media/prompts/storage.mp3": "acb0b6494481a55ba4bc85bce256503d2312e5d0da7a82593af55cf6eb5c30d7",
+    "media/prompts/video.mp3": "9327a14392b60987293da57d15c8d32fab400ef17cb6fbe2a25c4e3078dd36e1",
+    "media/reading.bin": "221ba4b413d9336ec4082d023704c55d918db02533a3536dc2d9dfd90aa650a7",
+    "media/voices/star.mp3": "9723d2f5c1c96f0ec5dd946f6c50acf238e6ec4b7f7a2368e487d4027d2f904a",
+    "tools/studio/lesson_assets/voice.zip": "15f348c301e2c18170e7fbc0567a59bb017c40c4d4451afe43a4333327f84eef"
+  },
+  "voice": "Piper zh_CN-chaowen-medium"
+}

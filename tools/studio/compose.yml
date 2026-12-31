@@ -1,0 +1,50 @@
+name: babybox
+services:
+  studio:
+    image: babybox-studio:2.0.0-${STUDIO_TARGET:-media}
+    build:
+      context: ../..
+      target: ${STUDIO_TARGET:-media}
+      dockerfile: tools/studio/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    user: "${BABYBOX_UID:-1000}:${BABYBOX_GID:-100}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    environment:
+      BABYBOX_DEMO: "${BABYBOX_DEMO:-0}"
+      BABYBOX_RESERVE_GIB: "${BABYBOX_RESERVE_GIB:-2}"
+      BABYBOX_AI_PROVIDER: "${BABYBOX_AI_PROVIDER:-off}"
+      BABYBOX_AI_MODEL: "${BABYBOX_AI_MODEL:-}"
+      BABYBOX_AI_BASE_URL: "${BABYBOX_AI_BASE_URL:-}"
+      BABYBOX_ASR: "${BABYBOX_ASR:-off}"
+      BABYBOX_VOICE: "${BABYBOX_VOICE:-espeak}"
+      BABYBOX_VOICE_PRESET: "${BABYBOX_VOICE_PRESET:-gentle}"
+      STUDIO_VOICE_TRANSCRIPTS: "${STUDIO_VOICE_TRANSCRIPTS:-0}"
+      STUDIO_LAN_IP: "${STUDIO_LAN_IP:?Set STUDIO_LAN_IP to the private NAS IPv4 address}"
+      STUDIO_LEGACY_HOST: "${STUDIO_LEGACY_HOST:-}"
+    ports:
+      - "${STUDIO_LAN_IP:?Set STUDIO_LAN_IP to the private NAS IPv4 address}:8844:8844"
+      - "${STUDIO_LAN_IP:?Set STUDIO_LAN_IP to the private NAS IPv4 address}:8845:8845"
+    volumes:
+      - media:/media/xiaote
+      - ${BABYBOX_PRIVATE_DIR:?Set BABYBOX_PRIVATE_DIR}:/run/xiaote:ro
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    mem_limit: 1536m
+    cpus: ${BABYBOX_CPUS:-1}
+    pids_limit: 160
+    healthcheck:
+      test: ["CMD","python","check.py"]
+      interval: 30s
+      timeout: 8s
+      start_period: 15s
+      retries: 3
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "2"
+volumes:
+  media:
+    name: ${STUDIO_MEDIA_VOLUME:-babybox_media}

@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff8e7">
+  <title>BabyBox · 家长工作台</title>
+  <link rel="icon" href="/assets/cub.png">
+  <link rel="stylesheet" href="/styles.css">
+  <script defer src="/video-trim.js"></script>
+  <script defer src="/learning.js"></script>
+  <script defer src="/app.js"></script>
+  <script defer src="/setup.js"></script>
+</head>
+<body>
+<div class="app-shell">
+  <header class="masthead">
+    <a class="brand" href="#library" aria-label="BabyBox 家长工作台首页">
+      <img width="56" height="56" alt="" src="/assets/cub.png">
+      <strong>Baby<span>Box</span></strong><span class="brand-sub">家长工作台</span>
+    </a>
+    <div class="utilities">
+      <button id="setup-open" type="button" aria-haspopup="dialog" title="使用指南与服务配置">
+        <span id="mode">连接中</span><span class="guide-link"><span data-icon="info"></span>使用指南</span>
+      </button>
+      <button class="icon-button" id="refresh-button" aria-label="刷新素材库"><span data-icon="refresh"></span></button>
+    </div>
+  </header>
+  <nav class="nav-stack" aria-label="主导航">
+    <button class="nav-item active" data-view="all">
+      <span class="nav-icon mosaic" aria-hidden="true"><i></i><i></i><i></i><i></i></span>素材库</button>
+    <button class="nav-item" data-view="video"><img alt="" class="nav-icon" src="/assets/television.png">视频</button>
+    <button class="nav-item" data-view="music"><img alt="" class="nav-icon" src="/assets/headset.png">音乐</button>
+    <button class="nav-item" data-view="image"><span class="nav-icon scenic" aria-hidden="true">
+      <svg viewBox="0 0 48 48" fill="none"><circle cx="31" cy="14" r="5" fill="#ffcf4b"/>
+        <path fill="#7faaff" d="M0 44 12 24Q16 17 21 24L39 47H0Z"/>
+        <path fill="#6961c4" d="M8 48 27 24Q31 18 35 24L48 41V48Z"/>
+        <path fill="#fffdf3" d="M11 7q0 6 6 6-6 0-6 6 0-6-6-6 6 0 6-6"/></svg>
+      </span>图片</button>
+    <button class="nav-item" data-view="voice"><img alt="" class="nav-icon" src="/assets/microphone.png">语音</button>
+    <button class="nav-item" data-view="learning"><img alt="" class="nav-icon" src="/assets/reading-book.png">识字进度</button>
+  </nav>
+  <main class="main-content">
+    <section id="library-panel" class="view-panel active-view">
+      <div class="page-heading">
+        <div>
+          <h1 id="page-title">素材库</h1>
+          <p id="metrics" aria-live="polite">正在读取素材…</p>
+        </div>
+        <div class="page-heading-actions">
+          <button class="secondary-button" id="quick-add-voice-button"><span data-icon="mic"></span>录段语音</button>
+          <button class="primary-button" id="add-asset-button"><span data-icon="plus"></span>添加素材</button>
+        </div>
+      </div>
+      <label class="media-drop" id="library-ingest-drop">
+        <span data-icon="upload"></span>
+        <strong>拖入文件，或点这里选择</strong>
+        <small>视频、音乐、图片或语音，支持批量上传</small>
+        <span class="publish-note">上传后即可点播</span>
+        <input id="picker" type="file" multiple accept="video/*,audio/*,image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp,.mp4,.webm,.mov,.mkv,.avi,.mp3,.wav,.aac,.m4a,.flac,.ogg,.opus">
+      </label>
+
+      <div class="toolbar">
+        <div class="filter-tabs" role="group" aria-label="筛选素材">
+          <button data-filter="all" class="filter-tab active">全部<span id="count-all"></span></button>
+          <button data-filter="on" class="filter-tab">可点播<span id="count-on"></span></button>
+          <button data-filter="off" class="filter-tab">已暂停<span id="count-off"></span></button>
+        </div>
+        <label class="search-field"><span data-icon="search"></span><input type="search" id="query" aria-label="搜索素材" placeholder="搜标题、内容或别名"></label>
+      </div>
+      <div id="gallery" class="asset-grid"></div>
+      <button class="secondary-button" id="more" hidden>查看更多</button>
+    </section>
+    <section id="practice" class="view-panel" aria-labelledby="practice-title">
+      <header class="journal-heading">
+        <h1 id="practice-title">识字进度</h1>
+        <p id="practice-message" role="status">正在读取学习记录…</p>
+      </header>
+      <section id="course-preview" aria-labelledby="preview-title" hidden>
+        <header>
+          <img src="/assets/reading-book.png" width="58" height="58" alt="">
+          <div>
+            <h2 id="preview-title">课程预览</h2>
+            <p>设备内置前九个字，每轮玩三题。展开各阶段，看看还可以学哪些字。</p>
+          </div>
+        </header>
+        <div id="course-list"></div>
+      </section>
+      <div id="practice-data" hidden>
+        <div class="character-tools">
+          <select id="character-stage" aria-label="选择识字阶段"></select>
+          <label class="search-field"><span data-icon="search"></span>
+            <input type="search" id="character-search" aria-label="查找汉字" placeholder="查找汉字" maxlength="32">
+          </label>
+        </div>
+        <div id="character-empty" hidden>没有找到这些字。<button type="button" id="character-reset">重置字表筛选</button></div>
+        <div id="character-board">
+          <div class="started-characters">
+            <section class="character-group" id="mastered-group" aria-labelledby="mastered-title">
+              <header><h2 id="mastered-title">已学会</h2><strong id="mastered-count"></strong></header>
+              <div class="character-grid" id="mastered-grid"></div>
+              <p class="character-note" id="mastered-note" hidden></p>
+              <div class="character-pager" id="mastered-pager" hidden>
+                <span id="mastered-range" aria-live="polite"></span>
+                <button type="button" id="mastered-prev" aria-label="已学会上一页">‹</button>
+                <button type="button" id="mastered-next" aria-label="已学会下一页">›</button>
+              </div>
+            </section>
+            <section class="character-group" id="learning-group" aria-labelledby="learning-title">
+              <header><h2 id="learning-title">学习中</h2><strong id="learning-count"></strong></header>
+              <div class="character-grid" id="learning-grid"></div>
+              <p class="character-note" id="learning-note" hidden></p>
+              <div class="character-pager" id="learning-pager" hidden>
+                <span id="learning-range" aria-live="polite"></span>
+                <button type="button" id="learning-prev" aria-label="学习中上一页">‹</button>
+                <button type="button" id="learning-next" aria-label="学习中下一页">›</button>
+              </div>
+            </section>
+          </div>
+            <section class="character-group" id="new-group" aria-labelledby="new-title">
+              <header><h2 id="new-title">未开始</h2><strong id="new-count"></strong></header>
+              <div class="character-grid" id="new-grid"></div>
+              <p class="character-note" id="new-note" hidden></p>
+              <div class="character-pager" id="new-pager" hidden>
+                <span id="new-range" aria-live="polite"></span>
+                <button type="button" id="new-prev" aria-label="未开始上一页">‹</button>
+                <button type="button" id="new-next" aria-label="未开始下一页">›</button>
+              </div>
+            </section>
+        </div>
+        <dialog class="asset-modal" id="character-detail" aria-labelledby="character-name">
+          <header class="modal-header"><h2 id="character-name"></h2>
+            <button class="icon-button" type="button" data-close aria-label="关闭单字详情"><span data-icon="close"></span></button>
+          </header>
+          <div id="character-info"></div>
+        </dialog>
+        <section class="next-up">
+          <h2 id="next-title"></h2><div id="next-terms"></div>
+        </section>
+        <details id="practice-history" class="practice-help">
+          <summary>练习记录 <span id="history-count"></span></summary>
+          <p id="practice-breakdown"></p>
+          <div class="toolbar">
+            <div class="filter-tabs" role="group" aria-label="筛选学习记录">
+              <button class="filter-tab" data-study="all">全部</button>
+              <button class="filter-tab" data-study="due">待复习</button>
+              <button class="filter-tab" data-study="help">需要提示</button>
+              <button class="filter-tab" data-study="familiar">已学会</button>
+              <button class="filter-tab" data-study="words">词句</button>
+            </div>
+            <label class="search-field"><span data-icon="search"></span>
+              <input type="search" id="practice-search" aria-label="搜索字词或主题" placeholder="搜字词或主题" maxlength="32">
+            </label>
+          </div>
+          <div class="practice-columns" aria-hidden="true">
+            <span>字词和示例</span><span>最近一次</span><span>首答 / 提示后</span><span>上次练习</span><span>下次复习</span>
+          </div>
+          <div id="practice-rows"></div>
+          <p id="practice-empty" class="empty-state" hidden>没有匹配的练习记录，换个词试试看。</p>
+          <button type="button" class="secondary-button" id="practice-more" hidden>查看更多</button>
+        </details>
+        <details id="practice-path" class="practice-help">
+          <summary>各阶段进度</summary>
+          <ol id="practice-stages"></ol>
+        </details>
+        <details class="practice-help">
+          <summary>怎样判断学会了？</summary>
+          <p>每道完成的题只记一次。「首答直接选中」包含看过范字后第一次就选对的练习。选错再改对记作「提示后认出」，半小时后可再练一次。</p>
+          <p>初次选对后，隔 1 天复习。到期后不看范字直接选对，再隔 3 天复习。两次到期复习都能独立认出，就标记为「已学会」。之后逐步延长到 7 天、14 天，最长 90 天。提前练习或反复看范字不会提高熟悉度。</p>
+          <p>组成词句的单字都能首答选中后，就可以练习词句。离线记录会在联网后补传，设备时钟不可用时按接收时间记录。</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><span id="status" role="status">正在连接</span><span>BabyBox</span></footer>
+</div>
+<dialog class="asset-modal" id="setup" aria-labelledby="guide-title">
+  <div class="modal-header">
+    <h2 id="guide-title">开始使用 BabyBox</h2>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭使用指南"></button>
+  </div>
+  <div class="guide-content">
+    <ol class="journey">
+      <li><strong>添加第一份素材</strong><p>选一张照片或一段录音，填写宝宝熟悉的名字。确认上传后，配对设备即可点播。</p></li>
+      <li><strong>连接盒子</strong><p id="pair-guide">将盒子和工作台连到同一家庭网络，再按部署指南完成配对。</p></li>
+      <li><strong>在盒子上播放</strong><p>从主页点开对应图标。设备能离线回放已缓存的素材，停用后要等下次成功同步才生效。</p></li>
+    </ol>
+    <header class="service-heading"><h3>服务配置</h3>
+      <button type="button" id="setup-retry" class="small-button"><span data-icon="refresh"></span>重新读取</button>
+    </header>
+    <p id="setup-error" role="status" hidden></p>
+    <dl id="providers" hidden>
+      <div><dt>设备</dt><dd id="pair-state"></dd></div>
+      <div><dt>AI 对话</dt><dd id="ai-state"></dd></div>
+      <div><dt>语音合成</dt><dd id="voice-state"></dd></div>
+      <div><dt>语音识别</dt><dd id="asr-state"></dd></div>
+    </dl>
+    <details id="setup-options">
+      <summary>怎样切换声音和 AI 服务？</summary>
+      <p>在部署端修改以下环境变量并重启工作台。使用容器时，请重新创建容器以加载新配置。</p>
+      <p><b>离线朗读</b>　默认使用 eSpeak NG。将 <code>BABYBOX_VOICE_PRESET</code> 设为 <code>gentle</code>（温柔）、<code>bright</code>（明快）或 <code>calm</code>（沉稳）。</p>
+      <p><b>离线语音识别</b>　按部署指南安装语言模型后，设置 <code>BABYBOX_ASR=vosk</code>。</p>
+      <p><b>AI 对话</b>　<code>BABYBOX_AI_PROVIDER</code> 可选 <code>off</code>、<code>ollama</code>、<code>deepseek</code>、<code>openai</code>、<code>qwen</code> 或 <code>compatible</code>。先按部署指南准备模型或凭据，云端服务可能收费。</p>
+    </details>
+    <aside class="privacy"><strong>家庭隐私</strong>
+      <p id="privacy-mode"></p>
+      <p>配对后可能同步盒子里的留言和识字进度。请仅在可信网络中使用，服务密钥只在部署端设置。</p>
+    </aside>
+  </div>
+</dialog>
+<div class="toast-region" id="toast-region" aria-live="polite"></div>
+<audio id="preview-audio" preload="none" hidden></audio>
+<dialog class="asset-modal" id="batch" aria-labelledby="batch-title">
+  <div class="modal-header"><div><h2 id="batch-title">添加素材</h2></div>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭"></button></div>
+  <form id="uploads">
+    <div class="upload-hint">确认上传后即可在盒子上点播，也可以随时在编辑中暂停。</div>
+    <p id="summary" role="status"></p><progress hidden id="progress" max="100" aria-label="上传进度"></progress>
+    <div id="queue"></div>
+    <footer class="modal-footer"><button class="secondary-button" type="button" data-close>取消</button>
+      <button class="primary-button" id="send" type="submit">开始上传</button></footer>
+  </form>
+</dialog>
+<dialog class="asset-modal" id="edit" aria-labelledby="edit-title">
+  <div class="modal-header"><div><h2 id="edit-title">编辑素材</h2></div>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭"></button></div>
+  <form id="metadata">
+    <div id="edit-fields" class="form-grid"></div>
+    <label class="toggle-field"><input type="checkbox" id="enabled">允许在盒子上点播</label>
+    <button id="edit-cut" type="button" class="secondary-button"><span data-icon="cut"></span>预览和剪辑原件</button>
+    <p id="no-source" class="editor-tip">这条素材未保存原件。如需预览，请重新添加原文件。</p>
+    <p role="alert" id="issue"></p>
+    <footer class="modal-footer"><button class="secondary-button" type="button" data-close>取消</button>
+      <button class="primary-button" type="submit">保存修改</button></footer>
+  </form>
+</dialog>
+<dialog class="asset-modal" id="photo" aria-labelledby="photo-title">
+  <div class="modal-header"><h2 id="photo-title">预览图片</h2>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭"></button></div>
+  <div class="photo-preview">
+    <img alt="">
+    <p id="photo-status" role="status"></p>
+    <button class="secondary-button" type="button" id="photo-toggle">查看原图</button>
+  </div>
+</dialog>
+<dialog id="cut" class="asset-modal is-video-editor" aria-labelledby="cut-title">
+  <div class="modal-header"><div><h2 id="cut-title">预览和剪辑</h2></div>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭"></button></div>
+  <form id="trim-form">
+          <div id="editor-video-trim" class="wide trim-body">
+            <div class="trim-player">
+              <video id="trim-video" playsinline preload="metadata"></video>
+            </div>
+            <div class="trim-transport">
+              <button class="trim-play-button" type="button" id="trim-play-toggle" aria-label="播放选区" aria-pressed="false">
+                <span data-icon="play" data-trim-play-icon></span>
+              </button>
+              <div class="trim-timeline" id="trim-timeline" role="group" aria-label="选区时间轴">
+                <div class="trim-track">
+                  <div id="trim-selection" class="trim-selection"></div>
+                  <div id="trim-playhead" class="trim-playhead" hidden></div>
+                  <button type="button" class="trim-handle trim-handle-start" id="trim-handle-start" aria-label="起点"></button>
+                  <button type="button" class="trim-handle trim-handle-end" id="trim-handle-end" aria-label="终点"></button>
+                </div>
+              </div>
+            </div>
+            <div class="trim-toolbar">
+              <label>起点（秒）<input type="number" id="trim-start" step="any" min="0" required></label>
+              <label>终点（秒）<input type="number" id="trim-end" step="any" min="0" required></label>
+              <button type="button" class="small-button" id="trim-reset">选择全段</button>
+              <p id="trim-meta" class="trim-meta"></p>
+            </div>
+            <p class="trim-status" id="trim-status" role="status"></p>
+          </div>
+    <div id="cut-fields" class="form-grid"></div>
+    <footer class="modal-footer"><button class="secondary-button" data-close type="button">取消</button>
+      <button class="primary-button" type="submit" id="trim-apply">确认选区</button></footer>
+  </form>
+</dialog>
+<dialog class="asset-modal" id="record" aria-labelledby="record-title">
+  <div class="modal-header"><div><h2 id="record-title">录给宝宝听</h2></div>
+    <button class="icon-button" data-close data-icon="close" aria-label="关闭"></button></div>
+  <form method="dialog">
+    <p id="recording-status" role="status"></p>
+    <footer class="modal-footer"><button class="secondary-button">取消</button>
+      <button class="primary-button recording" type="button" id="record-audio-button" disabled>准备录音</button></footer>
+  </form>
+</dialog>
+</body></html>

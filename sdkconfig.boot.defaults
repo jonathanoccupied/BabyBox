@@ -1,0 +1,3 @@
+# Keep the SDK-generated bootloader within the fixed 24 KiB window on ESP32-S31.
+# System Update preserves the board's existing bootloader.
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y

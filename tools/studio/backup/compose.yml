@@ -1,0 +1,47 @@
+name: babybox-backup
+services:
+  backup:
+    image: python@sha256:4766d8b510c428e595d74b9cc5bbb2fae8e26316fffb4adc89908d79aacd58a2
+    user: "1000:100"
+    network_mode: none
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    environment:
+      TZ: Asia/Shanghai
+    command: ["python", "-B", "/app/sync_media.py", "--daily", "03:00"]
+    volumes:
+      - type: volume
+        source: media
+        target: /media/xiaote
+        read_only: true
+        volume:
+          nocopy: true
+      - type: bind
+        source: ./sync_media.py
+        target: /app/sync_media.py
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${BABYBOX_BACKUP_DIR:?Choose an existing private backup directory}
+        target: /backup
+        bind:
+          create_host_path: false
+    healthcheck:
+      test: ["CMD", "python", "-B", "/app/sync_media.py", "--check", "93600"]
+      interval: 5m
+      timeout: 10s
+      start_period: 2m
+      start_interval: 5s
+      retries: 2
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 12
+    logging:
+      options: {max-size: "1m", max-file: "3"}
+volumes:
+  media:
+    external: true
+    name: ${STUDIO_MEDIA_VOLUME:?Choose the existing Studio volume}

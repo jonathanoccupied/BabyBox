@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<!-- From the application directory, with Python Playwright and Chromium installed:
+     python3 -m playwright screenshot --browser chromium --viewport-size 1280,640 docs/cover.html docs/assets/cover.png
+     Local fonts vary by system. The checked-in example uses macOS rounded type.
+-->
+<meta charset="utf-8">
+<title>BabyBox · ESP-Mosaico</title>
+<style>
+  :root { --paper:#fff8e7; --ink:#343779; --coral:#c55244; --sun:#ffdb70; }
+  * { box-sizing:border-box }
+  body { margin:0; font-family:ui-rounded,'Arial Rounded MT Bold',system-ui,'PingFang SC',sans-serif }
+  main { position:relative; width:1280px; height:640px; overflow:hidden; background:var(--paper); color:var(--ink) }
+  .sky { position:absolute; inset:0 }
+  .copy { position:absolute; left:87px; top:137px }
+  .platform { display:flex; align-items:center; gap:14px; font-size:26px; font-weight:780; letter-spacing:.045em }
+  .mosaic { display:grid; grid-template-columns:1fr 1fr; width:40px; height:40px; gap:3px; transform:rotate(-7deg) }
+  i { border-radius:33%; background:#84cdfb }
+  i:nth-child(2) { background:var(--sun) }
+  i:nth-child(3) { background:#7cddc5 }
+  i:last-child { background:#ff9e8d }
+  h1 { margin:19px 0 25px -6px; font-size:134px; font-weight:950; letter-spacing:-.054em; line-height:1 }
+  h1 span { color:var(--coral) }
+  p { font:700 37px/1.3 system-ui,'PingFang SC',sans-serif; letter-spacing:.07em; margin:0 }
+  small { display:block; font-size:29px; font-weight:600; color:#716071; margin-top:14px }
+  .icons { display:flex; gap:17px; margin-top:45px; align-items:center }
+  .icons img { width:62px; height:62px }
+  .portrait { position:absolute; left:739px; top:97px; width:443px; border:15px solid #fffdf4; border-radius:112px;
+              box-shadow:0 9px #e8bf67,0 23px 25px #b04b001f; transform:rotate(7deg) }
+  .card { position:absolute; width:180px; height:224px; left:641px; top:342px; transform:rotate(-12deg);
+          text-align:center; border-radius:34px; padding:15px 10px 10px; background:white;
+          box-shadow:0 7px #efca93,0 18px 25px #8e561e35; color:#303869 }
+  .card img { width:147px; display:block; margin:4px auto 10px }
+  .card b { font:700 86px/1 system-ui,'PingFang SC',sans-serif }
+</style>
+<main>
+  <svg class="sky" width="1280" height="640" viewBox="0 0 1280 640" aria-hidden="true">
+    <defs>
+      <path id="spark" d="M0-32 Q3-3 27 0 Q3 3 0 32 Q-3 3-27 0 Q-3-3 0-32"/>
+    </defs>
+    <path fill="#ffe292" d="M937 0 C898 64 839 62 770 122 C658 221 704 326 679 411 S582 561 506 640 H1280V0"/>
+    <path fill="none" stroke="#f7b945" stroke-width="4" stroke-linecap="round" stroke-dasharray="7 14"
+          d="M839-22 C786 51 683 53 647 166 S652 385 607 478 Q571 555 432 655"/>
+    <use href="#spark" x="588" y="152" fill="#f6ad33"/>
+    <use href="#spark" transform="translate(554 185) scale(.49)" fill="#ffa38e"/>
+    <use href="#spark" transform="translate(126 77) scale(.51)" fill="#70d7be"/>
+    <use href="#spark" transform="translate(1221 362) scale(.65)" fill="white"/>
+    <use href="#spark" transform="translate(881 590) scale(.55)" fill="white"/>
+    <circle cx="687" cy="269" r="8" fill="#ff9886"/>
+    <circle cx="1215" cy="426" r="9" fill="#ff9886"/>
+    <path fill="none" stroke="#f2785f" stroke-linecap="round" stroke-width="12"
+          d="M1152 92l8-39 M1180 104l39-31 M1201 130l39-6"/>
+    <path fill="none" stroke="#fffaf0" stroke-width="10" stroke-linecap="round" d="M1056 589q14-25 31 0t31 0t31 0t31 0t31 0"/>
+  </svg>
+  <div class="copy">
+    <div class="platform"><div class="mosaic"><i></i><i></i><i></i><i></i></div>ESP-Mosaico</div>
+    <h1>Baby<span>Box</span></h1>
+    <p>一起识字，动手做实验</p>
+    <small lang="en">Learn and play together, offline.</small>
+    <div class="icons">
+      <img src="../components/app_hello/ui/art/television.png" alt="视频">
+      <img src="../components/app_hello/ui/art/headset.png" alt="音乐">
+      <img src="../components/app_hello/ui/art/reading-book.png" alt="识字">
+      <img src="../components/app_hello/ui/art/microphone.png" alt="留言">
+    </div>
+  </div>
+  <img class="portrait" src="../components/app_hello/bear/08.jpg" alt="BabyBox 小熊">
+  <div class="card"><img src="../tools/reading/fish.svg" alt=""><b>鱼</b></div>
+</main>
+</html>

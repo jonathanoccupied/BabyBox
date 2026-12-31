@@ -1,0 +1,2 @@
+# BabyBox optional Iris transport: usj
+CONFIG_ESP_IRIS_TRANSPORT_USB_SERIAL_JTAG=y
